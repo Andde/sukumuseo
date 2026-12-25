@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPhotoById, getPersons } from "@/lib/data";
 import FaceTagger from "@/components/admin/FaceTagger";
+import PhotoEnhancer from "@/components/admin/PhotoEnhancer";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Merkitse kasvot · Ylläpito" };
@@ -33,6 +34,14 @@ export default async function AdminPhotoPage({ params }: PageProps) {
         Merkitse kuvassa esiintyvät henkilöt. Malli ehdottaa tunnistuksia; sinä
         päätät.
       </p>
+
+      <div className="mt-6">
+        <PhotoEnhancer
+          photoId={photo.id}
+          imageUrl={photo.imageUrl}
+          originalImageUrl={photo.originalImageUrl}
+        />
+      </div>
 
       <div className="mt-6">
         <FaceTagger

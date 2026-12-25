@@ -42,6 +42,8 @@ export type Photo = {
   description?: string;
   year?: number;
   imageUrl?: string;
+  // Set when imageUrl is an AI-enhanced copy; points at the untouched original.
+  originalImageUrl?: string;
   originalFilename?: string;
   uploadedAt?: string;
   placeId?: string;

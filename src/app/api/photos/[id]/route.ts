@@ -16,6 +16,7 @@ type PatchBody = Partial<
     | "tags"
     | "faces"
     | "imageUrl"
+    | "originalImageUrl"
   >
 >;
 
@@ -39,6 +40,13 @@ async function patchPhoto(req: NextRequest, id: string) {
     return NextResponse.json({ error: "Virheellinen pyyntö." }, { status: 400 });
   }
 
+  for (const key of ["imageUrl", "originalImageUrl"] as const) {
+    const v = patch[key];
+    if (v !== undefined && v !== "" && !isOwnImageUrl(v)) {
+      return NextResponse.json({ error: "Virheellinen kuvan osoite." }, { status: 400 });
+    }
+  }
+
   const photos = await readPhotos();
   const idx = photos.findIndex((p) => p.id === id);
   if (idx === -1) {
@@ -48,6 +56,8 @@ async function patchPhoto(req: NextRequest, id: string) {
   const current = photos[idx];
   const next: Photo = { ...current, ...patch };
 
+  // "" clears the link to the original (used when reverting an enhancement).
+  if (patch.originalImageUrl === "") next.originalImageUrl = undefined;
   if (patch.faces) next.faces = patch.faces.map(normalizeFace);
   if (patch.personIds !== undefined) {
     next.personIds = patch.personIds.length ? patch.personIds : undefined;
@@ -59,6 +69,16 @@ async function patchPhoto(req: NextRequest, id: string) {
   photos[idx] = next;
   await writePhotos(photos);
   return NextResponse.json({ photo: next });
+}
+
+// Only images this site stores itself: private blobs served via /api/files or
+// local public/photos files.
+function isOwnImageUrl(v: unknown): boolean {
+  return (
+    typeof v === "string" &&
+    (v.startsWith("/api/files/photos/") || v.startsWith("/photos/")) &&
+    !v.split("/").some((p) => p === "..")
+  );
 }
 
 function normalizeFace(f: FaceBox): FaceBox {
