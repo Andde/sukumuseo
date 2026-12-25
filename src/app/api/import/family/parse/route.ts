@@ -13,7 +13,7 @@ type MediaType = (typeof MEDIA_TYPES)[number];
 
 const PROMPT = `Kuvassa on sukututkimuksen perhekuntalehti (suomeksi tai ruotsiksi): yläosassa isä vasemmalla ja äiti oikealla syntymä- ja kuolinaikoineen, alla numeroidut lapset.
 
-Lue lehti ja palauta se työkalulla report_family_sheet. Säännöt:
+Lue lehti ja palauta tulos kutsumalla työkalua report_family_sheet (älä vastaa pelkällä tekstillä). Säännöt:
 - Lehden rakenne: lapsirivillä on nimi, sen jälkeen syntymäaika. "vih." tarkoittaa vihittyä; sen jälkeinen nimi on puoliso ja nimen perässä oleva päivä tai vuosi on puolison syntymäaika (palauta se spouse.birthDate). Toinen vuosiluku tai päivä syntymäajan alla omalla rivillään on kuolinaika (deathDate). Muut rivin merkinnät (esim. "Liperiin", "Kaaville n. 1837", "(Liperiin 25.09.1842)") ovat huomautuksia: kopioi ne sellaisinaan kentään note.
 - Kirjoita päivämäärät täsmälleen kuten ne on lehdessä (esim. "05.06.1780", "1803/04", "12.09.1828/9"). Älä tulkitse, korjaa tai täydennä niitä. Jos päivän vieressä on sulkeissa toinen vuosi, esim. "(1779) 05.06.1780", ota pääpäivä ja kirjoita sulkeissa oleva vuosi kenttään note ("kirjassa myös 1779").
 - Sukunimet isoilla kirjaimilla (HIRVONEN) kirjoitetaan normaalisti isolla alkukirjaimella. Lapsilla ei ole omaa sukunimeä lehdessä: jätä lastName tyhjäksi.
@@ -83,7 +83,6 @@ export async function POST(req: NextRequest) {
       model: "claude-opus-5-5",
       max_tokens: 8000,
       tools: [TOOL],
-      tool_choice: { type: "tool", name: TOOL.name },
       messages: [
         {
           role: "user",
@@ -104,11 +103,19 @@ export async function POST(req: NextRequest) {
     if (response.stop_reason === "refusal") {
       return NextResponse.json({ error: "Claude kieltäytyi käsittelemästä kuvaa." }, { status: 422 });
     }
+    // tool_choice can't be forced on this model, so fall back to JSON in text
+    // if it answered in prose instead of calling the tool.
     const block = response.content.find((b) => b.type === "tool_use");
-    if (!block || block.type !== "tool_use") {
+    const raw =
+      block && block.type === "tool_use"
+        ? block.input
+        : jsonFromText(
+            response.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join(""),
+          );
+    if (!raw) {
       return NextResponse.json({ error: "Lehteä ei voitu lukea." }, { status: 502 });
     }
-    const sheet = finalizeSheet(block.input, await readPersons());
+    const sheet = finalizeSheet(raw, await readPersons());
     if (sheet.persons.length === 0) {
       return NextResponse.json(
         { error: "Kuvasta ei löytynyt henkilöitä. Onko se perhekuntalehti?" },
@@ -132,5 +139,17 @@ export async function POST(req: NextRequest) {
     console.error("family sheet parse failed", err);
     const message = err instanceof Error ? err.message : String(err);
     return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+// Pulls the first {...} block out of a text answer (code fences allowed).
+function jsonFromText(text: string): unknown {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start === -1 || end <= start) return undefined;
+  try {
+    return JSON.parse(text.slice(start, end + 1));
+  } catch {
+    return undefined;
   }
 }
