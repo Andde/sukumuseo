@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getPersons, getPlaces, getPhotos } from "@/lib/data";
+import { getPersons, getPlaces, getPhotos, getSettings } from "@/lib/data";
+import HeroPicker from "@/components/admin/HeroPicker";
 import UploadForm from "@/components/admin/UploadForm";
 import { directUploadMode } from "@/lib/storage";
 
@@ -7,10 +8,11 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Ylläpito · Hirvosen sukumuseo" };
 
 export default async function AdminPage() {
-  const [persons, places, photos] = await Promise.all([
+  const [persons, places, photos, settings] = await Promise.all([
     getPersons(),
     getPlaces(),
     getPhotos(),
+    getSettings(),
   ]);
 
   const recent = [...photos]
@@ -60,6 +62,17 @@ export default async function AdminPage() {
           mode={directUploadMode()}
         />
       </section>
+
+      {photos.some((p) => !!p.imageUrl) && (
+        <section className="mt-10 rounded-md border border-[color:var(--border)] bg-[color:var(--card)] p-6">
+          <HeroPicker
+            photos={photos
+              .filter((p) => !!p.imageUrl)
+              .map((p) => ({ id: p.id, title: p.title, imageUrl: p.imageUrl! }))}
+            initial={settings.heroPhotoId ?? ""}
+          />
+        </section>
+      )}
 
       {recent.length > 0 && (
         <section className="mt-10">

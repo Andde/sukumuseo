@@ -12,7 +12,7 @@ import type { Place } from "@/lib/types";
 
 export type PlaceInput = Pick<
   Place,
-  "name" | "municipality" | "lat" | "lng" | "description" | "personIds"
+  "name" | "municipality" | "lat" | "lng" | "description" | "personIds" | "coverPhotoId"
 >;
 
 function str(v: unknown): string {
@@ -48,6 +48,7 @@ export function parsePlaceBody(body: unknown): PlaceInput | { error: string } {
     lng,
     description: str(b.description) || undefined,
     personIds: personIds.length ? personIds : undefined,
+    coverPhotoId: str(b.coverPhotoId) || undefined,
   };
 }
 

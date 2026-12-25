@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getStoryBySlug, getPersonById, getPlaceById } from "@/lib/data";
+import {
+  getStoryBySlug,
+  getPersonById,
+  getPhotoById,
+  getPlaceById,
+} from "@/lib/data";
+import CoverImage from "@/components/CoverImage";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +18,10 @@ export default async function StoryPage({ params }: PageProps) {
   const { slug } = await params;
   const story = await getStoryBySlug(slug);
   if (!story) notFound();
+
+  const cover = story.coverPhotoId
+    ? (await getPhotoById(story.coverPhotoId))?.imageUrl
+    : undefined;
 
   const [persons, places] = await Promise.all([
     Promise.all(
@@ -44,6 +54,14 @@ export default async function StoryPage({ params }: PageProps) {
         </p>
       )}
       <h1 className="text-3xl font-bold mt-1">{story.title}</h1>
+      {cover && (
+        <CoverImage
+          src={cover}
+          alt={story.title}
+          aspect="aspect-[16/9]"
+          className="mt-4 rounded-md border border-[color:var(--border)]"
+        />
+      )}
       {story.summary && (
         <p className="mt-3 text-lg text-[color:var(--muted)] italic">
           {story.summary}

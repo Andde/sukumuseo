@@ -7,6 +7,7 @@ import type {
   Place,
   Story,
   FamilyBranch,
+  SiteSettings,
 } from "@/lib/types";
 
 // Runtime-facing read/write layer. data.ts wraps these for the render path;
@@ -58,6 +59,7 @@ type FileMap = {
   places: Place[];
   stories: Story[];
   branches: FamilyBranch[];
+  settings: SiteSettings;
 };
 
 async function readJson<K extends keyof FileMap>(name: K): Promise<FileMap[K]> {
@@ -102,12 +104,21 @@ export const readPhotos = () => readJson("photos");
 export const readPlaces = () => readJson("places");
 export const readStories = () => readJson("stories");
 export const readBranches = () => readJson("branches");
+// Settings are optional: a missing seed/blob just means "nothing set yet".
+export const readSettings = async (): Promise<SiteSettings> => {
+  try {
+    return await readJson("settings");
+  } catch {
+    return {};
+  }
+};
 
 export const writePersons = (d: Person[]) => writeJson("persons", d);
 export const writePhotos = (d: Photo[]) => writeJson("photos", d);
 export const writePlaces = (d: Place[]) => writeJson("places", d);
 export const writeStories = (d: Story[]) => writeJson("stories", d);
 export const writeBranches = (d: FamilyBranch[]) => writeJson("branches", d);
+export const writeSettings = (d: SiteSettings) => writeJson("settings", d);
 
 function nextId(prefix: string, items: { id: string }[]): string {
   const re = new RegExp(`^${prefix}_(\\d+)$`);

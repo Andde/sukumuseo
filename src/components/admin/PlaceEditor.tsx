@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Place } from "@/lib/types";
+import PhotoPicker, { type PickerPhoto } from "./PhotoPicker";
 
 type Option = { id: string; name: string };
 
@@ -10,9 +11,11 @@ type Option = { id: string; name: string };
 export default function PlaceEditor({
   place,
   persons,
+  photos = [],
 }: {
   place?: Place;
   persons: Option[];
+  photos?: PickerPhoto[];
 }) {
   const router = useRouter();
   const [name, setName] = useState(place?.name ?? "");
@@ -23,6 +26,7 @@ export default function PlaceEditor({
   const [people, setPeople] = useState<Set<string>>(
     new Set(place?.personIds ?? []),
   );
+  const [coverPhotoId, setCoverPhotoId] = useState(place?.coverPhotoId ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -59,7 +63,15 @@ export default function PlaceEditor({
       request(
         place ? "PUT" : "POST",
         place ? `/api/places/${place.id}` : "/api/places",
-        { name, municipality, lat, lng, description, personIds: [...people] },
+        {
+          name,
+          municipality,
+          lat,
+          lng,
+          description,
+          personIds: [...people],
+          coverPhotoId,
+        },
       ),
     );
   }
@@ -170,6 +182,15 @@ export default function PlaceEditor({
           </div>
         )}
       </fieldset>
+
+      <PhotoPicker
+        label="Kansikuva"
+        hint="Näkyy paikan kortissa ja sivun yläosassa."
+        photos={photos}
+        value={coverPhotoId}
+        onChange={setCoverPhotoId}
+        emptyText="Lataa ensin valokuvia."
+      />
 
       {error && (
         <p className="text-sm text-red-600" role="alert">

@@ -5,8 +5,11 @@ import {
   getPlaceById,
   getBranchById,
   getPhotosByPerson,
+  getPhotoById,
   formatLifeSpan,
 } from "@/lib/data";
+import { portraitOf } from "@/lib/portrait";
+import PhotoCrop from "@/components/PhotoCrop";
 import PhotoPlaceholder from "@/components/PhotoPlaceholder";
 import PhotoCard from "@/components/PhotoCard";
 
@@ -36,6 +39,11 @@ export default async function PersonPage({ params }: PageProps) {
       getPhotosByPerson(person.id),
     ]);
 
+  const portrait = portraitOf(
+    person,
+    person.portraitPhotoId ? await getPhotoById(person.portraitPhotoId) : undefined,
+  );
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-10">
       <Link
@@ -47,7 +55,16 @@ export default async function PersonPage({ params }: PageProps) {
 
       <div className="grid md:grid-cols-3 gap-8 mt-6">
         <div className="md:col-span-1">
-          <PhotoPlaceholder label={person.fullName} aspect="portrait" />
+          {portrait ? (
+            <PhotoCrop
+              src={portrait.src}
+              box={portrait.box}
+              alt={person.fullName}
+              className="rounded-md border border-[color:var(--border)]"
+            />
+          ) : (
+            <PhotoPlaceholder label={person.fullName} aspect="portrait" />
+          )}
         </div>
 
         <div className="md:col-span-2">

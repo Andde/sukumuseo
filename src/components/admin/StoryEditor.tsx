@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Story } from "@/lib/types";
 import TextFromImage from "./TextFromImage";
+import PhotoPicker, { type PickerPhoto } from "./PhotoPicker";
 
 type Option = { id: string; name: string };
 
@@ -13,11 +14,13 @@ export default function StoryEditor({
   persons,
   places,
   claudeOcr = false,
+  photos = [],
 }: {
   story?: Story;
   persons: Option[];
   places: Option[];
   claudeOcr?: boolean;
+  photos?: PickerPhoto[];
 }) {
   const router = useRouter();
   const [title, setTitle] = useState(story?.title ?? "");
@@ -32,6 +35,7 @@ export default function StoryEditor({
   const [relPlaces, setRelPlaces] = useState<Set<string>>(
     new Set(story?.relatedPlaces ?? []),
   );
+  const [coverPhotoId, setCoverPhotoId] = useState(story?.coverPhotoId ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -78,6 +82,7 @@ export default function StoryEditor({
           yearTo,
           relatedPersons: [...relPersons],
           relatedPlaces: [...relPlaces],
+          coverPhotoId,
         },
       );
       router.push("/admin/stories");
@@ -191,6 +196,15 @@ export default function StoryEditor({
         options={places}
         selected={relPlaces}
         onToggle={(id) => toggle(relPlaces, setRelPlaces, id)}
+      />
+
+      <PhotoPicker
+        label="Kansikuva"
+        hint="Näkyy tarinan kortissa ja tarinan yläosassa."
+        photos={photos}
+        value={coverPhotoId}
+        onChange={setCoverPhotoId}
+        emptyText="Lataa ensin valokuvia."
       />
 
       {error && (

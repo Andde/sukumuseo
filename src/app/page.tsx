@@ -1,8 +1,12 @@
 import Link from "next/link";
 import {
   getFeaturedPersons,
+  getPhotos,
   getRecentPhotos,
+  getSettings,
 } from "@/lib/data";
+import { coverUrl, portraitMap } from "@/lib/portrait";
+import CoverImage from "@/components/CoverImage";
 import PersonCard from "@/components/PersonCard";
 import PhotoCard from "@/components/PhotoCard";
 import PhotoPlaceholder from "@/components/PhotoPlaceholder";
@@ -10,10 +14,14 @@ import PhotoPlaceholder from "@/components/PhotoPlaceholder";
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const [persons, photos] = await Promise.all([
+  const [persons, photos, allPhotos, settings] = await Promise.all([
     getFeaturedPersons(4),
     getRecentPhotos(4),
+    getPhotos(),
+    getSettings(),
   ]);
+  const portraits = portraitMap(persons, allPhotos);
+  const hero = coverUrl(settings.heroPhotoId, allPhotos);
 
   return (
     <div>
@@ -59,10 +67,19 @@ export default async function Home() {
             </div>
           </div>
           <div>
-            <PhotoPlaceholder
-              label="Historiallinen hero-kuva"
-              aspect="landscape"
-            />
+            {hero ? (
+              <CoverImage
+                src={hero}
+                alt="Hirvosen sukumuseo"
+                aspect="aspect-[4/3]"
+                className="rounded-md border border-[color:var(--border)]"
+              />
+            ) : (
+              <PhotoPlaceholder
+                label="Historiallinen hero-kuva"
+                aspect="landscape"
+              />
+            )}
           </div>
         </div>
       </section>
@@ -80,7 +97,7 @@ export default async function Home() {
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {persons.map((p) => (
-            <PersonCard key={p.id} person={p} />
+            <PersonCard key={p.id} person={p} portrait={portraits[p.id]} />
           ))}
         </div>
       </section>

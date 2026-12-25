@@ -27,6 +27,7 @@ export type PersonInput = Pick<
   | "spouseIds"
   | "geniUrl"
   | "familyBranchId"
+  | "portraitPhotoId"
 >;
 
 function str(v: unknown): string {
@@ -77,6 +78,7 @@ export function parsePersonBody(
     spouseIds,
     geniUrl,
     familyBranchId: str(b.familyBranchId) || undefined,
+    portraitPhotoId: str(b.portraitPhotoId) || undefined,
   };
 }
 

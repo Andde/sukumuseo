@@ -45,5 +45,6 @@ export function parseStoryBody(body: unknown): StoryInput | { error: string } {
     yearTo: year(b.yearTo),
     relatedPersons: ids(b.relatedPersons),
     relatedPlaces: ids(b.relatedPlaces),
+    coverPhotoId: str(b.coverPhotoId) || undefined,
   };
 }

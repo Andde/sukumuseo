@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Person } from "@/lib/types";
+import PhotoPicker, { type PickerPhoto } from "./PhotoPicker";
 
 type Option = { id: string; name: string };
 
@@ -12,12 +13,15 @@ export default function PersonEditor({
   persons,
   places,
   branches,
+  portraitPhotos = [],
 }: {
   person?: Person;
   // Other people (the edited person is excluded) for parent/spouse pickers.
   persons: Option[];
   places: Option[];
   branches: Option[];
+  // Photos this person is tagged in (with their face box) for the portrait.
+  portraitPhotos?: PickerPhoto[];
 }) {
   const router = useRouter();
   const [firstName, setFirstName] = useState(person?.firstName ?? "");
@@ -36,6 +40,9 @@ export default function PersonEditor({
     person?.familyBranchId ?? "",
   );
   const [geniUrl, setGeniUrl] = useState(person?.geniUrl ?? "");
+  const [portraitPhotoId, setPortraitPhotoId] = useState(
+    person?.portraitPhotoId ?? "",
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -85,6 +92,7 @@ export default function PersonEditor({
           spouseIds: [...spouses],
           familyBranchId,
           geniUrl,
+          portraitPhotoId,
         },
       ),
     );
@@ -280,6 +288,21 @@ export default function PersonEditor({
           className={inputCls}
         />
       </label>
+
+      {person ? (
+        <PhotoPicker
+          label="Muotokuva"
+          hint="Valitse kuva, jossa henkilö on merkitty. Muotokuva rajataan automaattisesti hänen kasvonsa kohdalta."
+          photos={portraitPhotos}
+          value={portraitPhotoId}
+          onChange={setPortraitPhotoId}
+          emptyText="Merkitse henkilö ensin kuviin (Ylläpito → kuva → Merkitse kasvot), niin voit valita muotokuvan."
+        />
+      ) : (
+        <p className="text-xs text-[color:var(--muted)]">
+          Muotokuvan voi valita, kun henkilö on tallennettu ja merkitty kuviin.
+        </p>
+      )}
 
       {error && (
         <p className="text-sm text-red-600" role="alert">

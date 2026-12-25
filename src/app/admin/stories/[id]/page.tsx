@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPersons, getPlaces, getStories } from "@/lib/data";
+import { getPersons, getPhotos, getPlaces, getStories } from "@/lib/data";
 import StoryEditor from "@/components/admin/StoryEditor";
 
 export const dynamic = "force-dynamic";
@@ -11,10 +11,11 @@ type PageProps = { params: Promise<{ id: string }> };
 // `/admin/stories/new` creates, any other id edits that story.
 export default async function AdminStoryPage({ params }: PageProps) {
   const { id } = await params;
-  const [stories, persons, places] = await Promise.all([
+  const [stories, persons, places, photos] = await Promise.all([
     getStories(),
     getPersons(),
     getPlaces(),
+    getPhotos(),
   ]);
   const story = id === "new" ? undefined : stories.find((s) => s.id === id);
   if (id !== "new" && !story) notFound();
@@ -35,6 +36,7 @@ export default async function AdminStoryPage({ params }: PageProps) {
         persons={persons.map((p) => ({ id: p.id, name: p.fullName }))}
         places={places.map((p) => ({ id: p.id, name: p.name }))}
         claudeOcr={Boolean(process.env.ANTHROPIC_API_KEY)}
+        photos={photos.filter((p) => !!p.imageUrl).map((p) => ({ id: p.id, title: p.title, imageUrl: p.imageUrl! }))}
       />
     </div>
   );

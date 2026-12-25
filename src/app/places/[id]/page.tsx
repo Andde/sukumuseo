@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPlaceById, getPersonById, getPhotosByPlace } from "@/lib/data";
+import {
+  getPlaceById,
+  getPersonById,
+  getPhotoById,
+  getPhotosByPlace,
+} from "@/lib/data";
+import CoverImage from "@/components/CoverImage";
 import PhotoCard from "@/components/PhotoCard";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +19,10 @@ export default async function PlacePage({ params }: PageProps) {
   const { id } = await params;
   const place = await getPlaceById(id);
   if (!place) notFound();
+
+  const cover = place.coverPhotoId
+    ? (await getPhotoById(place.coverPhotoId))?.imageUrl
+    : undefined;
 
   const [people, photos] = await Promise.all([
     Promise.all(
@@ -33,6 +43,15 @@ export default async function PlacePage({ params }: PageProps) {
       <h1 className="text-3xl font-bold mt-4">{place.name}</h1>
       {place.municipality && (
         <p className="text-[color:var(--muted)] mt-1">{place.municipality}</p>
+      )}
+
+      {cover && (
+        <CoverImage
+          src={cover}
+          alt={place.name}
+          aspect="aspect-[21/9]"
+          className="mt-6 rounded-md border border-[color:var(--border)]"
+        />
       )}
 
       {place.description && (

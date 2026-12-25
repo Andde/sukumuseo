@@ -3,13 +3,15 @@
 import { useMemo, useState } from "react";
 import PersonCard from "@/components/PersonCard";
 import type { FamilyBranch, Person } from "@/lib/types";
+import type { Portrait } from "@/lib/portrait";
 
 type Props = {
   persons: Person[];
   branches: FamilyBranch[];
+  portraits: Record<string, Portrait>;
 };
 
-export default function PersonsList({ persons, branches }: Props) {
+export default function PersonsList({ persons, branches, portraits }: Props) {
   const [name, setName] = useState("");
   const [year, setYear] = useState("");
   const [branch, setBranch] = useState("");
@@ -66,7 +68,7 @@ export default function PersonsList({ persons, branches }: Props) {
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {filtered.map((p) => (
-            <PersonCard key={p.id} person={p} />
+            <PersonCard key={p.id} person={p} portrait={portraits[p.id]} />
           ))}
         </div>
       )}

@@ -18,6 +18,8 @@ export type Person = {
   // 128-dim face embeddings from face-api.js. Multiple per person to cover
   // ages / lighting. Used to suggest matches on new uploads.
   faceDescriptors?: number[][];
+  // Photo whose face box for this person is shown as the portrait.
+  portraitPhotoId?: string;
 };
 
 // Normalized bounding box (0..1) so it survives resizing.
@@ -61,6 +63,7 @@ export type Place = {
   description?: string;
   photoIds?: string[];
   personIds?: string[];
+  coverPhotoId?: string;
 };
 
 export type Story = {
@@ -73,6 +76,7 @@ export type Story = {
   yearTo?: number;
   relatedPersons?: string[];
   relatedPlaces?: string[];
+  coverPhotoId?: string;
 };
 
 export type FamilyBranch = {
@@ -80,4 +84,9 @@ export type FamilyBranch = {
   name: string;
   description?: string;
   rootPersonId?: string;
+};
+
+export type SiteSettings = {
+  // Photo shown as the home page hero image.
+  heroPhotoId?: string;
 };

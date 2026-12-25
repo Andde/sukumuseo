@@ -1,9 +1,17 @@
-import type { Person, Photo, Place, Story, FamilyBranch } from "@/lib/types";
+import type {
+  Person,
+  Photo,
+  Place,
+  Story,
+  FamilyBranch,
+  SiteSettings,
+} from "@/lib/types";
 import {
   readBranches,
   readPersons,
   readPhotos,
   readPlaces,
+  readSettings,
   readStories,
 } from "@/lib/storage";
 
@@ -74,6 +82,10 @@ export async function getRecentPhotos(limit = 4): Promise<Photo[]> {
 
 export async function getFeaturedPersons(limit = 4): Promise<Person[]> {
   return (await readPersons()).slice(0, limit);
+}
+
+export async function getSettings(): Promise<SiteSettings> {
+  return readSettings();
 }
 
 export { formatLifeSpan } from "@/lib/format";

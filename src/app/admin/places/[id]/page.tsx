@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPersons, getPlaces } from "@/lib/data";
+import { getPersons, getPhotos, getPlaces } from "@/lib/data";
 import PlaceEditor from "@/components/admin/PlaceEditor";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,11 @@ type PageProps = { params: Promise<{ id: string }> };
 // `/admin/places/new` creates, any other id edits that place.
 export default async function AdminPlacePage({ params }: PageProps) {
   const { id } = await params;
-  const [places, persons] = await Promise.all([getPlaces(), getPersons()]);
+  const [places, persons, photos] = await Promise.all([
+    getPlaces(),
+    getPersons(),
+    getPhotos(),
+  ]);
   const place = id === "new" ? undefined : places.find((p) => p.id === id);
   if (id !== "new" && !place) notFound();
 
@@ -29,6 +33,7 @@ export default async function AdminPlacePage({ params }: PageProps) {
       <PlaceEditor
         place={place}
         persons={persons.map((p) => ({ id: p.id, name: p.fullName }))}
+        photos={photos.filter((p) => !!p.imageUrl).map((p) => ({ id: p.id, title: p.title, imageUrl: p.imageUrl! }))}
       />
     </div>
   );
