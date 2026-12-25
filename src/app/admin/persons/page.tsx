@@ -18,12 +18,20 @@ export default async function AdminPersonsPage() {
       </Link>
       <div className="mt-4 flex items-center justify-between gap-4">
         <h1 className="text-3xl font-bold">Henkilöt</h1>
-        <Link
-          href="/admin/persons/new"
-          className="px-4 py-2 rounded-md bg-[color:var(--accent)] text-white text-sm font-medium"
-        >
-          Uusi henkilö
-        </Link>
+        <div className="flex gap-2">
+          <Link
+            href="/admin/persons/import"
+            className="px-4 py-2 rounded-md border border-[color:var(--border)] text-sm hover:border-[color:var(--accent)]"
+          >
+            Tuo kuvasta
+          </Link>
+          <Link
+            href="/admin/persons/new"
+            className="px-4 py-2 rounded-md bg-[color:var(--accent)] text-white text-sm font-medium"
+          >
+            Uusi henkilö
+          </Link>
+        </div>
       </div>
 
       {persons.length === 0 ? (
