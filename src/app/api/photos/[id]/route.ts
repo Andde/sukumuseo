@@ -47,6 +47,19 @@ async function patchPhoto(req: NextRequest, id: string) {
     }
   }
 
+  if (patch.title !== undefined && !String(patch.title).trim()) {
+    return NextResponse.json({ error: "Nimi puuttuu." }, { status: 400 });
+  }
+  const rawYear = (patch as { year?: unknown }).year;
+  const yearGiven = "year" in patch;
+  const year =
+    rawYear === null || rawYear === undefined || rawYear === ""
+      ? undefined
+      : Number(rawYear);
+  if (yearGiven && year !== undefined && !(Number.isInteger(year) && year > 0 && year < 10000)) {
+    return NextResponse.json({ error: "Vuosi on virheellinen." }, { status: 400 });
+  }
+
   const photos = await readPhotos();
   const idx = photos.findIndex((p) => p.id === id);
   if (idx === -1) {
@@ -56,6 +69,12 @@ async function patchPhoto(req: NextRequest, id: string) {
   const current = photos[idx];
   const next: Photo = { ...current, ...patch };
 
+  if (patch.title !== undefined) next.title = String(patch.title).trim();
+  if (patch.description !== undefined) {
+    next.description = String(patch.description).trim() || undefined;
+  }
+  if (yearGiven) next.year = year;
+  if (patch.placeId !== undefined) next.placeId = patch.placeId || undefined;
   // "" clears the link to the original (used when reverting an enhancement).
   if (patch.originalImageUrl === "") next.originalImageUrl = undefined;
   if (patch.faces) next.faces = patch.faces.map(normalizeFace);

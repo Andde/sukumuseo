@@ -1,0 +1,172 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import type { Photo } from "@/lib/types";
+
+type Option = { id: string; name: string };
+
+// Edits a photo's display name and other descriptive fields. Faces/persons
+// are handled by FaceTagger, the image itself by PhotoEnhancer.
+export default function PhotoDetails({
+  photo,
+  places,
+}: {
+  photo: Photo;
+  places: Option[];
+}) {
+  const router = useRouter();
+  const [title, setTitle] = useState(photo.title);
+  const [description, setDescription] = useState(photo.description ?? "");
+  const [year, setYear] = useState(photo.year?.toString() ?? "");
+  const [placeId, setPlaceId] = useState(photo.placeId ?? "");
+  const [tags, setTags] = useState((photo.tags ?? []).join(", "));
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    setSaved(false);
+    try {
+      const res = await fetch(`/api/photos/${photo.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title,
+          description,
+          year: year.trim() ? Number(year) : null,
+          placeId,
+          tags: tags
+            .split(",")
+            .map((t) => t.trim())
+            .filter(Boolean),
+        }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new Error(data?.error || `HTTP ${res.status}`);
+      }
+      setSaved(true);
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const touch = () => setSaved(false);
+
+  return (
+    <form
+      onSubmit={save}
+      className="grid gap-4 rounded-md border border-[color:var(--border)] bg-[color:var(--card)] p-4 text-sm"
+    >
+      <h2 className="font-semibold">Kuvan tiedot</h2>
+
+      <label className="grid gap-1">
+        <span className="font-medium">Nimi</span>
+        <input
+          type="text"
+          value={title}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            touch();
+          }}
+          required
+          className={inputCls}
+        />
+        {photo.originalFilename && photo.originalFilename !== title && (
+          <span className="text-xs text-[color:var(--muted)]">
+            Tiedoston alkuperäinen nimi: {photo.originalFilename}
+          </span>
+        )}
+      </label>
+
+      <label className="grid gap-1">
+        <span className="font-medium">Kuvaus</span>
+        <textarea
+          value={description}
+          onChange={(e) => {
+            setDescription(e.target.value);
+            touch();
+          }}
+          rows={3}
+          className={inputCls}
+        />
+      </label>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="grid gap-1">
+          <span className="font-medium">Vuosi</span>
+          <input
+            type="number"
+            value={year}
+            onChange={(e) => {
+              setYear(e.target.value);
+              touch();
+            }}
+            placeholder="1954"
+            className={inputCls}
+          />
+        </label>
+        <label className="grid gap-1">
+          <span className="font-medium">Paikka</span>
+          <select
+            value={placeId}
+            onChange={(e) => {
+              setPlaceId(e.target.value);
+              touch();
+            }}
+            className={inputCls}
+          >
+            <option value="">— ei valittu —</option>
+            {places.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <label className="grid gap-1">
+        <span className="font-medium">Aiheet (pilkulla erotettuna)</span>
+        <input
+          type="text"
+          value={tags}
+          onChange={(e) => {
+            setTags(e.target.value);
+            touch();
+          }}
+          placeholder="häät, kesä, mökki"
+          className={inputCls}
+        />
+      </label>
+
+      <div className="flex items-center gap-3">
+        <button
+          type="submit"
+          disabled={busy}
+          className="px-3 py-2 rounded-md bg-[color:var(--accent)] text-white disabled:opacity-60"
+        >
+          {busy ? "Tallennetaan…" : "Tallenna tiedot"}
+        </button>
+        {saved && <span className="text-green-600">Tallennettu ✓</span>}
+        {error && (
+          <span className="text-red-600" role="alert">
+            {error}
+          </span>
+        )}
+      </div>
+    </form>
+  );
+}
+
+const inputCls =
+  "px-3 py-2 rounded-md border border-[color:var(--border)] bg-[color:var(--background)] text-sm focus:outline-none focus:border-[color:var(--accent)]";
