@@ -29,9 +29,9 @@ export default function TextFromImage({
     setBusy(true);
     setStatus("Valmistellaan kuvaa…");
     try {
-      const image = await downscale(file, 2400);
       let text: string;
       if (engine === "claude") {
+        const image = await downscale(file, 2400);
         setStatus("Claude lukee tekstiä…");
         const res = await fetch("/api/ocr", {
           method: "POST",
@@ -50,8 +50,9 @@ export default function TextFromImage({
         text = data?.text ?? "";
         if (data?.truncated) text += "\n\n[teksti katkesi – jatka seuraavasta kuvasta]";
       } else {
+        const image = await prepareForOcr(file);
         const { createWorker } = await import("tesseract.js");
-        const worker = await createWorker("fin+swe", 1, {
+        const worker = await createWorker("fin", 1, {
           logger: (m) => {
             if (m.status === "recognizing text") {
               setStatus(`Tunnistetaan… ${Math.round(m.progress * 100)} %`);
@@ -61,6 +62,7 @@ export default function TextFromImage({
           },
         });
         try {
+          await worker.setParameters({ preserve_interword_spaces: "1" });
           const { data } = await worker.recognize(image);
           text = tidy(data.text);
         } finally {
@@ -194,6 +196,71 @@ async function downscale(file: File, max: number): Promise<Blob> {
       0.9,
     ),
   );
+}
+
+// Tesseract wants dark text on an evenly lit page with letters ~30 px tall.
+// A webcam or phone photo of a page has small text and uneven light, so:
+// scale the long edge to ~3500 px (up to 2x upscale), go grayscale, and
+// divide each pixel by a heavily blurred copy (its local background), which
+// flattens shadows and light falloff before Tesseract binarizes the image.
+async function prepareForOcr(file: File): Promise<HTMLCanvasElement> {
+  const bitmap = await createImageBitmap(file);
+  const long = Math.max(bitmap.width, bitmap.height);
+  const scale = Math.min(2, 3500 / long);
+  const w = Math.round(bitmap.width * scale);
+  const h = Math.round(bitmap.height * scale);
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) throw new Error("Kuvan käsittely epäonnistui.");
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(bitmap, 0, 0, w, h);
+  bitmap.close();
+
+  const img = ctx.getImageData(0, 0, w, h);
+  const px = img.data;
+  const gray = new Uint8ClampedArray(w * h);
+  for (let i = 0, j = 0; j < gray.length; i += 4, j++) {
+    gray[j] = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+  }
+
+  // Background estimate: blur a small copy (cheap) and scale it back up.
+  const bw = Math.max(1, Math.round(w / 8));
+  const bh = Math.max(1, Math.round(h / 8));
+  const bg = document.createElement("canvas");
+  bg.width = bw;
+  bg.height = bh;
+  const bctx = bg.getContext("2d", { willReadFrequently: true });
+  bctx?.drawImage(canvas, 0, 0, bw, bh);
+  let background: Uint8ClampedArray | null = null;
+  if (bctx) {
+    bctx.filter = "blur(6px)";
+    if (bctx.filter === "blur(6px)") {
+      bctx.drawImage(bg, 0, 0);
+      const big = document.createElement("canvas");
+      big.width = w;
+      big.height = h;
+      const gctx = big.getContext("2d", { willReadFrequently: true });
+      if (gctx) {
+        gctx.drawImage(bg, 0, 0, w, h);
+        background = gctx.getImageData(0, 0, w, h).data;
+      }
+    }
+  }
+
+  for (let i = 0, j = 0; j < gray.length; i += 4, j++) {
+    let v = gray[j];
+    if (background) {
+      const b =
+        0.299 * background[i] + 0.587 * background[i + 1] + 0.114 * background[i + 2];
+      v = b > 0 ? Math.min(255, (v / b) * 255) : v;
+    }
+    px[i] = px[i + 1] = px[i + 2] = v;
+    px[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return canvas;
 }
 
 async function toBase64(blob: Blob): Promise<string> {
