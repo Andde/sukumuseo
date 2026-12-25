@@ -178,7 +178,7 @@ export default function PersonEditor({
             type="text"
             value={birthDate}
             onChange={(e) => setBirthDate(e.target.value)}
-            placeholder="esim. 1902 tai 1902-05-14"
+            placeholder="esim. 1902, 14.5.1902 tai 1902-05-14"
             className={inputCls}
           />
         </label>

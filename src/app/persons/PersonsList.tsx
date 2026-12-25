@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import PersonCard from "@/components/PersonCard";
+import { yearOf } from "@/lib/format";
 import type { FamilyBranch, Person } from "@/lib/types";
 import type { Portrait } from "@/lib/portrait";
 
@@ -24,7 +25,7 @@ export default function PersonsList({ persons, branches, portraits }: Props) {
         if (!hay.includes(q)) return false;
       }
       if (year) {
-        const y = p.birthDate?.slice(0, 4);
+        const y = yearOf(p.birthDate);
         if (!y || !y.includes(year)) return false;
       }
       if (branch && p.familyBranchId !== branch) return false;
