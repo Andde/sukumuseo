@@ -18,8 +18,10 @@ export default function PersonsList({ persons, branches, portraits }: Props) {
 
   const filtered = useMemo(() => {
     return persons.filter((p) => {
-      if (name && !p.fullName.toLowerCase().includes(name.toLowerCase())) {
-        return false;
+      if (name) {
+        const q = name.toLowerCase();
+        const hay = `${p.fullName} ${p.maidenName ?? ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
       }
       if (year) {
         const y = p.birthDate?.slice(0, 4);

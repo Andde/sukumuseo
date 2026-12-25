@@ -3,6 +3,9 @@ export type Person = {
   firstName: string;
   lastName: string;
   fullName: string;
+  // Birth surname ("omaa sukua") when it differs from lastName, typically
+  // after marriage.
+  maidenName?: string;
   birthDate?: string;
   deathDate?: string;
   birthPlaceId?: string;

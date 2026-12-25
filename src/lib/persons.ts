@@ -17,6 +17,7 @@ export type PersonInput = Pick<
   | "firstName"
   | "lastName"
   | "fullName"
+  | "maidenName"
   | "birthDate"
   | "deathDate"
   | "birthPlaceId"
@@ -68,6 +69,7 @@ export function parsePersonBody(
     firstName,
     lastName,
     fullName: [firstName, lastName].filter(Boolean).join(" "),
+    maidenName: str(b.maidenName) || undefined,
     birthDate: str(b.birthDate) || undefined,
     deathDate: str(b.deathDate) || undefined,
     birthPlaceId: str(b.birthPlaceId) || undefined,

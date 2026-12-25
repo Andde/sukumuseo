@@ -26,6 +26,7 @@ export default function PersonEditor({
   const router = useRouter();
   const [firstName, setFirstName] = useState(person?.firstName ?? "");
   const [lastName, setLastName] = useState(person?.lastName ?? "");
+  const [maidenName, setMaidenName] = useState(person?.maidenName ?? "");
   const [birthDate, setBirthDate] = useState(person?.birthDate ?? "");
   const [deathDate, setDeathDate] = useState(person?.deathDate ?? "");
   const [birthPlaceId, setBirthPlaceId] = useState(person?.birthPlaceId ?? "");
@@ -82,6 +83,7 @@ export default function PersonEditor({
         {
           firstName,
           lastName,
+          maidenName,
           birthDate,
           deathDate,
           birthPlaceId,
@@ -157,6 +159,17 @@ export default function PersonEditor({
           />
         </label>
       </div>
+
+      <label className="grid gap-1 text-sm">
+        <span className="font-medium">Omaa sukua</span>
+        <input
+          type="text"
+          value={maidenName}
+          onChange={(e) => setMaidenName(e.target.value)}
+          placeholder="Syntymäsukunimi, jos sukunimi on vaihtunut"
+          className={inputCls}
+        />
+      </label>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="grid gap-1 text-sm">

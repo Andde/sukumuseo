@@ -246,11 +246,12 @@ export default function UploadForm({
           type="text"
           value={newPersonNames}
           onChange={(e) => setNewPersonNames(e.target.value)}
-          placeholder="Uudet henkilöt nimellä, pilkulla erotettuna: Maija Virtanen, Pekka Hirvonen"
+          placeholder="Uudet henkilöt pilkulla erotettuna: Maija Virtanen (o.s. Hirvonen), Pekka Hirvonen"
           className={inputCls}
         />
         <p className="text-xs text-[color:var(--muted)]">
-          Uusi nimi luo henkilön, jos samannimistä ei vielä ole. Jos kirjoitat
+          Uusi nimi luo henkilön, jos samannimistä ei vielä ole. Omaa sukua voi
+          merkitä sulkeisiin: Maija Virtanen (o.s. Hirvonen). Jos kirjoitat
           uuden paikan, se ohittaa listasta valitun. Kasvojen tarkka merkintä
           tehdään latauksen jälkeen.
         </p>

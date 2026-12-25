@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Person } from "@/lib/types";
-import { formatLifeSpan } from "@/lib/format";
+import { formatLifeSpan, formatMaidenName } from "@/lib/format";
 import type { Portrait } from "@/lib/portrait";
 import PhotoCrop from "./PhotoCrop";
 import PhotoPlaceholder from "./PhotoPlaceholder";
@@ -26,6 +26,11 @@ export default function PersonCard({
         <h3 className="font-semibold text-lg group-hover:text-[color:var(--accent)]">
           {person.fullName}
         </h3>
+        {person.maidenName && (
+          <p className="text-sm text-[color:var(--muted)]">
+            {formatMaidenName(person)}
+          </p>
+        )}
         <p className="text-sm text-[color:var(--muted)] mt-1">
           {formatLifeSpan(person)}
         </p>

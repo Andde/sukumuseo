@@ -113,15 +113,23 @@ async function handleUpload(req: NextRequest) {
   if (newPersonNames.length) {
     const persons = await readPersons();
     let changed = false;
-    for (const name of newPersonNames) {
-      const existing = persons.find(
+    for (const raw of newPersonNames) {
+      const { name, maidenName } = parsePersonName(raw);
+      if (!name) continue;
+      const idx = persons.findIndex(
         (p) => p.fullName.toLowerCase() === name.toLowerCase(),
       );
-      if (existing) {
+      if (idx !== -1) {
+        const existing = persons[idx];
         if (!personIds.includes(existing.id)) personIds.push(existing.id);
+        // Fill in a missing maiden name, never overwrite one.
+        if (maidenName && !existing.maidenName) {
+          persons[idx] = { ...existing, maidenName };
+          changed = true;
+        }
         continue;
       }
-      const person = makePerson(nextPersonId(persons), name);
+      const person = makePerson(nextPersonId(persons), name, maidenName);
       persons.push(person);
       personIds.push(person.id);
       changed = true;
@@ -164,11 +172,19 @@ async function handleUpload(req: NextRequest) {
 
 // "Maija Liisa Hirvonen" -> first "Maija Liisa", last "Hirvonen". A single
 // word is stored as a first name only.
-function makePerson(id: string, fullName: string): Person {
+// "Maija Virtanen (o.s. Hirvonen)" -> name "Maija Virtanen", maiden name
+// "Hirvonen". Also accepts "os" / "omaa sukua".
+function parsePersonName(raw: string): { name: string; maidenName?: string } {
+  const m = /^(.*?)\s*\(\s*(?:o\.?\s?s\.?|omaa sukua)\s+([^)]+?)\s*\)\s*$/i.exec(raw);
+  if (!m) return { name: raw.trim() };
+  return { name: m[1].trim(), maidenName: m[2].trim() || undefined };
+}
+
+function makePerson(id: string, fullName: string, maidenName?: string): Person {
   const parts = fullName.split(/\s+/);
   const lastName = parts.length > 1 ? parts[parts.length - 1] : "";
   const firstName = parts.length > 1 ? parts.slice(0, -1).join(" ") : parts[0];
-  return { id, firstName, lastName, fullName };
+  return { id, firstName, lastName, fullName, maidenName };
 }
 
 function splitCsv(v: FormDataEntryValue | null): string[] {

@@ -8,6 +8,7 @@ import {
   getPhotoById,
   formatLifeSpan,
 } from "@/lib/data";
+import { formatMaidenName } from "@/lib/format";
 import { portraitOf } from "@/lib/portrait";
 import PhotoCrop from "@/components/PhotoCrop";
 import PhotoPlaceholder from "@/components/PhotoPlaceholder";
@@ -69,6 +70,11 @@ export default async function PersonPage({ params }: PageProps) {
 
         <div className="md:col-span-2">
           <h1 className="text-3xl font-bold">{person.fullName}</h1>
+          {person.maidenName && (
+            <p className="text-[color:var(--muted)] mt-1">
+              {formatMaidenName(person)}
+            </p>
+          )}
           <p className="text-lg text-[color:var(--muted)] mt-1">
             {formatLifeSpan(person)}
             {person.occupation ? ` · ${person.occupation}` : ""}

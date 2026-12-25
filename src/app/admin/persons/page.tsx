@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getPersons } from "@/lib/data";
-import { formatLifeSpan } from "@/lib/format";
+import { formatLifeSpan, formatMaidenName } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Henkilöt · Ylläpito" };
@@ -36,7 +36,14 @@ export default async function AdminPersonsPage() {
                 href={`/admin/persons/${p.id}`}
                 className="flex items-baseline justify-between gap-4 rounded-md border border-[color:var(--border)] bg-[color:var(--card)] px-4 py-3 hover:border-[color:var(--accent)]"
               >
-                <span className="font-medium">{p.fullName}</span>
+                <span className="font-medium">
+                  {p.fullName}
+                  {p.maidenName && (
+                    <span className="ml-1 font-normal text-[color:var(--muted)]">
+                      ({formatMaidenName(p)})
+                    </span>
+                  )}
+                </span>
                 <span className="text-xs text-[color:var(--muted)]">
                   {formatLifeSpan(p)}
                 </span>
