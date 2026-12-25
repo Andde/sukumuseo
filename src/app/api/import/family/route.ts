@@ -70,6 +70,14 @@ async function handle(req: NextRequest) {
     });
   }
 
+  // Children without a surname take the father's.
+  const fatherRow = input.find((r) => r.role === "father");
+  if (fatherRow?.lastName) {
+    for (const r of input) {
+      if (r.role === "child" && !r.lastName) r.lastName = fatherRow.lastName;
+    }
+  }
+
   // Pass 1: create new persons / fill gaps in linked ones.
   const idByKey = new Map<string, string>();
   const used = new Set<string>();

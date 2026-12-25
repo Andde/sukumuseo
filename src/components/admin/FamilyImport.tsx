@@ -88,6 +88,28 @@ export default function FamilyImport({
     );
   }
 
+  // Adds an empty father/mother row so children can still be linked to parents
+  // when the sheet reading missed them.
+  function addParent(role: "father" | "mother") {
+    setRows((prev) => {
+      if (!prev || prev.some((r) => r.role === role)) return prev;
+      const blank: SheetPerson = {
+        key: role,
+        role,
+        firstName: "",
+        lastName: "",
+        maidenName: "",
+        sex: role === "father" ? "m" : "f",
+        birthDate: "",
+        deathDate: "",
+        bio: "",
+        uncertain: "Lisätty käsin — täytä nimi.",
+        matchId: "",
+      };
+      return role === "father" ? [blank, ...prev] : [...prev.filter((r) => r.role === "father"), blank, ...prev.filter((r) => r.role !== "father")];
+    });
+  }
+
   // Dropping a child also drops their spouse row.
   function skip(key: string) {
     setRows((prev) =>
@@ -255,6 +277,31 @@ export default function FamilyImport({
             <li key={i}>{w}</li>
           ))}
         </ul>
+      )}
+
+      {(["father", "mother"] as const).some(
+        (role) => !rows.some((r) => r.role === role),
+      ) && (
+        <div className="flex flex-wrap gap-2">
+          {!rows.some((r) => r.role === "father") && (
+            <button
+              type="button"
+              onClick={() => addParent("father")}
+              className="px-3 py-1.5 rounded-md border border-[color:var(--border)] text-xs hover:border-[color:var(--accent)]"
+            >
+              + Lisää isä
+            </button>
+          )}
+          {!rows.some((r) => r.role === "mother") && (
+            <button
+              type="button"
+              onClick={() => addParent("mother")}
+              className="px-3 py-1.5 rounded-md border border-[color:var(--border)] text-xs hover:border-[color:var(--accent)]"
+            >
+              + Lisää äiti
+            </button>
+          )}
+        </div>
       )}
 
       <ul className="grid gap-3">

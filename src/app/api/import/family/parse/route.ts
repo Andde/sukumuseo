@@ -14,6 +14,7 @@ type MediaType = (typeof MEDIA_TYPES)[number];
 const PROMPT = `Kuvassa on sukututkimuksen perhekuntalehti (suomeksi tai ruotsiksi): yläosassa isä vasemmalla ja äiti oikealla syntymä- ja kuolinaikoineen, alla numeroidut lapset.
 
 Lue lehti ja palauta tulos kutsumalla työkalua report_family_sheet (älä vastaa pelkällä tekstillä). Säännöt:
+- Isä ja äiti ovat aina lehden ylärivillä (isä vasemmalla, äiti oikealla): palauta molemmat kenttiin father ja mother, vaikka toisesta olisi vain nimi.
 - Lehden rakenne: lapsirivillä on nimi, sen jälkeen syntymäaika. "vih." tarkoittaa vihittyä; sen jälkeinen nimi on puoliso ja nimen perässä oleva päivä tai vuosi on puolison syntymäaika (palauta se spouse.birthDate). Toinen vuosiluku tai päivä syntymäajan alla omalla rivillään on kuolinaika (deathDate). Muut rivin merkinnät (esim. "Liperiin", "Kaaville n. 1837", "(Liperiin 25.09.1842)") ovat huomautuksia: kopioi ne sellaisinaan kentään note.
 - Kirjoita päivämäärät täsmälleen kuten ne on lehdessä (esim. "05.06.1780", "1803/04", "12.09.1828/9"). Älä tulkitse, korjaa tai täydennä niitä. Jos päivän vieressä on sulkeissa toinen vuosi, esim. "(1779) 05.06.1780", ota pääpäivä ja kirjoita sulkeissa oleva vuosi kenttään note ("kirjassa myös 1779").
 - Sukunimet isoilla kirjaimilla (HIRVONEN) kirjoitetaan normaalisti isolla alkukirjaimella. Lapsilla ei ole omaa sukunimeä lehdessä: jätä lastName tyhjäksi.
@@ -54,7 +55,7 @@ const TOOL: Anthropic.Tool = {
       sources: { type: "string" },
       warnings: { type: "array", items: { type: "string" } },
     },
-    required: ["children"],
+    required: ["father", "mother", "children"],
   },
 };
 
@@ -115,7 +116,15 @@ export async function POST(req: NextRequest) {
     if (!raw) {
       return NextResponse.json({ error: "Lehteä ei voitu lukea." }, { status: 502 });
     }
+    console.log("family sheet keys", Object.keys(raw as object));
     const sheet = finalizeSheet(raw, await readPersons());
+    for (const role of ["father", "mother"] as const) {
+      if (!sheet.persons.some((p) => p.role === role)) {
+        sheet.warnings.push(
+          `${role === "father" ? "Isää" : "Äitiä"} ei luettu lehdestä. Lisää hänet käsin ennen tallennusta, jotta lapset linkittyvät vanhempiin.`,
+        );
+      }
+    }
     if (sheet.persons.length === 0) {
       return NextResponse.json(
         { error: "Kuvasta ei löytynyt henkilöitä. Onko se perhekuntalehti?" },
