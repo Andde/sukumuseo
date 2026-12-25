@@ -1,0 +1,232 @@
+import Link from "next/link";
+import { getPersons, getPhotos } from "@/lib/data";
+import { formatLifeSpan, formatMaidenName } from "@/lib/format";
+import { portraitMap, type Portrait } from "@/lib/portrait";
+import {
+  buildIndex,
+  childrenOf,
+  defaultRoot,
+  parentsOf,
+  partnersOf,
+  type TreeIndex,
+} from "@/lib/tree";
+import type { Person } from "@/lib/types";
+import PhotoCrop from "@/components/PhotoCrop";
+import TreeViewport from "@/components/TreeViewport";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Sukupuu – Hirvosen sukumuseo" };
+
+type Mode = "desc" | "anc";
+type Ctx = {
+  idx: TreeIndex;
+  portraits: Record<string, Portrait>;
+  mode: Mode;
+  depth: number;
+  rootId: string;
+};
+
+type PageProps = {
+  searchParams: Promise<{ root?: string; mode?: string; depth?: string }>;
+};
+
+export default async function TreePage({ searchParams }: PageProps) {
+  const sp = await searchParams;
+  const [persons, photos] = await Promise.all([getPersons(), getPhotos()]);
+  const idx = buildIndex(persons);
+  const mode: Mode = sp.mode === "anc" ? "anc" : "desc";
+  const rootId =
+    sp.root && idx.byId.has(sp.root) ? sp.root : defaultRoot(persons, idx);
+  const depthParam = Number(sp.depth);
+  const depth =
+    Number.isInteger(depthParam) && depthParam >= 1 && depthParam <= 8
+      ? depthParam
+      : mode === "anc"
+        ? 4
+        : 3;
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-10">
+      <h1 className="text-3xl font-bold mb-2">Sukupuu</h1>
+      <p className="text-[color:var(--muted)] mb-6">
+        Valitse lähtöhenkilö ja suunta. Nimeä napsauttamalla pääset henkilön
+        sivulle.
+      </p>
+
+      <form
+        method="get"
+        className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] items-end mb-8 p-4 rounded-md border border-[color:var(--border)] bg-[color:var(--card)] text-sm"
+      >
+        <label className="grid gap-1">
+          <span className="font-medium">Lähtöhenkilö</span>
+          <select name="root" defaultValue={rootId} className={inputCls}>
+            {[...persons]
+              .sort((a, b) => a.fullName.localeCompare(b.fullName, "fi"))
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.fullName}
+                  {p.maidenName ? ` (${formatMaidenName(p)})` : ""},{" "}
+                  {formatLifeSpan(p)}
+                </option>
+              ))}
+          </select>
+        </label>
+        <label className="grid gap-1">
+          <span className="font-medium">Näkymä</span>
+          <select name="mode" defaultValue={mode} className={inputCls}>
+            <option value="desc">Jälkeläiset</option>
+            <option value="anc">Esivanhemmat</option>
+          </select>
+        </label>
+        <label className="grid gap-1">
+          <span className="font-medium">Sukupolvia</span>
+          <select name="depth" defaultValue={String(depth)} className={inputCls}>
+            {[2, 3, 4, 5, 6, 8].map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="submit"
+          className="px-4 py-2 rounded-md bg-[color:var(--accent)] text-white"
+        >
+          Näytä
+        </button>
+      </form>
+
+      {!rootId ? (
+        <p className="text-[color:var(--muted)] italic">Ei vielä henkilöitä.</p>
+      ) : (
+        <TreeViewport>
+          <div className="tree w-max min-w-full flex justify-center">
+            <ul>
+              <Node
+                id={rootId}
+                left={depth}
+                path={new Set()}
+                ctx={{
+                  idx,
+                  portraits: portraitMap(persons, photos),
+                  mode,
+                  depth,
+                  rootId,
+                }}
+              />
+            </ul>
+          </div>
+        </TreeViewport>
+      )}
+    </div>
+  );
+}
+
+// One tree node: the person (with partners beside them when going down) and,
+// below, their children (descendants) or parents (ancestors).
+function Node({
+  id,
+  left,
+  path,
+  ctx,
+}: {
+  id: string;
+  left: number;
+  path: Set<string>;
+  ctx: Ctx;
+}) {
+  const { idx, mode } = ctx;
+  const person = idx.byId.get(id);
+  if (!person) return null;
+  const nextPath = new Set(path).add(id);
+  const next = (
+    mode === "desc" ? childrenOf(idx, id) : parentsOf(idx, id)
+  ).filter((p) => !nextPath.has(p.id));
+  const partners = mode === "desc" ? partnersOf(idx, id) : [];
+
+  return (
+    <li>
+      <div className="flex items-center justify-center gap-2">
+        <Card person={person} ctx={ctx} root={id === ctx.rootId} />
+        {partners.map((s) => (
+          <div key={s.id} className="flex items-center gap-2">
+            <span className="text-[color:var(--muted)]" title="Puoliso">
+              ⚭
+            </span>
+            <Card person={s} ctx={ctx} />
+          </div>
+        ))}
+      </div>
+      {next.length > 0 &&
+        (left > 1 ? (
+          <ul>
+            {next.map((n) => (
+              <Node key={n.id} id={n.id} left={left - 1} path={nextPath} ctx={ctx} />
+            ))}
+          </ul>
+        ) : (
+          <div className="mt-2 text-xs">
+            <Link
+              href={`/tree?root=${id}&mode=${mode}&depth=${ctx.depth}`}
+              className="text-[color:var(--accent)] hover:underline"
+            >
+              {mode === "desc"
+                ? `+ ${next.length} ${next.length === 1 ? "lapsi" : "lasta"} →`
+                : "+ vanhemmat →"}
+            </Link>
+          </div>
+        ))}
+    </li>
+  );
+}
+
+function Card({
+  person,
+  ctx,
+  root = false,
+}: {
+  person: Person;
+  ctx: Ctx;
+  root?: boolean;
+}) {
+  const portrait = ctx.portraits[person.id];
+  return (
+    <div
+      className={`w-36 rounded-md border bg-[color:var(--card)] p-2 text-center text-xs ${
+        root ? "border-[color:var(--accent)]" : "border-[color:var(--border)]"
+      }`}
+    >
+      {portrait && (
+        <div className="mx-auto mb-1 w-14">
+          <PhotoCrop
+            src={portrait.src}
+            box={portrait.box}
+            alt={person.fullName}
+            className="rounded"
+          />
+        </div>
+      )}
+      <Link
+        href={`/persons/${person.id}`}
+        className="text-sm font-semibold hover:text-[color:var(--accent)]"
+      >
+        {person.fullName}
+      </Link>
+      {person.maidenName && (
+        <div className="text-[color:var(--muted)]">{formatMaidenName(person)}</div>
+      )}
+      <div className="text-[color:var(--muted)]">{formatLifeSpan(person)}</div>
+      {!root && (
+        <Link
+          href={`/tree?root=${person.id}&mode=${ctx.mode}&depth=${ctx.depth}`}
+          className="mt-1 inline-block text-[color:var(--accent)] hover:underline"
+        >
+          puu tästä
+        </Link>
+      )}
+    </div>
+  );
+}
+
+const inputCls =
+  "px-3 py-2 rounded-md border border-[color:var(--border)] bg-[color:var(--background)] text-sm focus:outline-none focus:border-[color:var(--accent)]";

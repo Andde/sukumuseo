@@ -138,7 +138,23 @@ export default async function PersonPage({ params }: PageProps) {
 
       {/* Perhesuhteet */}
       <section className="mt-10">
-        <h2 className="text-xl font-semibold mb-4">Perhesuhteet</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+          <h2 className="text-xl font-semibold">Perhesuhteet</h2>
+          <div className="flex gap-4 text-sm">
+            <Link
+              href={`/tree?root=${person.id}`}
+              className="text-[color:var(--accent)] hover:underline"
+            >
+              Jälkeläiset sukupuussa →
+            </Link>
+            <Link
+              href={`/tree?root=${person.id}&mode=anc`}
+              className="text-[color:var(--accent)] hover:underline"
+            >
+              Esivanhemmat →
+            </Link>
+          </div>
+        </div>
         <div className="grid sm:grid-cols-3 gap-4 text-sm">
           <RelationBox title="Vanhemmat">
             {father || mother ? (

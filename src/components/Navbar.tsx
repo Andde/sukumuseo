@@ -3,6 +3,7 @@ import Link from "next/link";
 const links = [
   { href: "/", label: "Etusivu" },
   { href: "/persons", label: "Henkilöt" },
+  { href: "/tree", label: "Sukupuu" },
   { href: "/photos", label: "Kuvat" },
   { href: "/stories", label: "Historia" },
   { href: "/places", label: "Paikat" },
