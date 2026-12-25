@@ -2,16 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { upload, uploadPresigned } from "@vercel/blob/client";
+import { uploadPhotoFile, type UploadMode } from "@/lib/uploadClient";
 import WebcamCapture from "./WebcamCapture";
 
 type Option = { id: string; name: string };
 
-// `mode`: upload the image from the browser straight to Vercel Blob (needed
-// on Vercel, where request bodies are capped at 4.5 MB) and send only its
-// pathname to /api/upload. "token" adds a random suffix server-side;
-// "presigned" (OIDC stores) can't, so the name is made unique here. With null
-// the file goes through /api/upload itself.
 export default function UploadForm({
   persons,
   places,
@@ -19,7 +14,7 @@ export default function UploadForm({
 }: {
   persons: Option[];
   places: Option[];
-  mode: "token" | "presigned" | null;
+  mode: UploadMode;
 }) {
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
@@ -52,53 +47,21 @@ export default function UploadForm({
       setError("Valitse kuvatiedosto tai ota kuva kameralla.");
       return;
     }
-    const form = new FormData();
-    if (title.trim()) form.set("title", title.trim());
-    if (description.trim()) form.set("description", description.trim());
-    if (year.trim()) form.set("year", year.trim());
-    if (placeId) form.set("placeId", placeId);
-    if (selectedPersons.size) {
-      form.set("personIds", [...selectedPersons].join(","));
-    }
-    if (newPersonNames.trim()) {
-      form.set("newPersonNames", newPersonNames.trim());
-    }
-    if (newPlaceName.trim()) form.set("newPlaceName", newPlaceName.trim());
-    if (tags.trim()) form.set("tags", tags.trim());
+    const fields: Record<string, string> = {
+      title: title.trim(),
+      description: description.trim(),
+      year: year.trim(),
+      placeId,
+      personIds: [...selectedPersons].join(","),
+      newPersonNames: newPersonNames.trim(),
+      newPlaceName: newPlaceName.trim(),
+      tags: tags.trim(),
+    };
 
     setBusy(true);
     try {
-      if (mode) {
-        const dot = file.name.lastIndexOf(".");
-        const ext = dot >= 0 ? file.name.slice(dot).toLowerCase() : "";
-        const options = {
-          access: "private" as const,
-          handleUploadUrl: "/api/upload/token",
-        };
-        const blob =
-          mode === "presigned"
-            ? await uploadPresigned(
-                `photos/photo-${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}${ext}`,
-                file,
-                options,
-              )
-            : await upload(`photos/photo${ext}`, file, options);
-        form.set("blobPathname", blob.pathname);
-        form.set("originalFilename", file.name);
-      } else {
-        form.set("file", file);
-      }
-      const res = await fetch("/api/upload", { method: "POST", body: form });
-      if (!res.ok) {
-        const text = await res.text();
-        let message = text;
-        try {
-          message = (JSON.parse(text) as { error?: string }).error ?? text;
-        } catch {}
-        throw new Error(message || `HTTP ${res.status}`);
-      }
-      const { photo } = (await res.json()) as { photo: { id: string } };
-      router.push(`/admin/photos/${photo.id}`);
+      const id = await uploadPhotoFile(file, fields, mode);
+      router.push(`/admin/photos/${id}`);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));

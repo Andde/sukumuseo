@@ -52,6 +52,12 @@ export default async function AdminPage() {
             desc="Lataa kuva tiedostosta tai kameralla ja liitä siihen henkilöt, paikka ja aiheet."
           />
           <AdminTile
+            href="/admin/photos/bulk"
+            icon="🗂️"
+            title="Useita kuvia kerralla"
+            desc="Lataa kuvakansio: henkilöt, paikka ja vuosi luetaan tiedostonimestä."
+          />
+          <AdminTile
             href="/admin/persons/import"
             icon="🧾"
             title="Perhekunta kuvasta"

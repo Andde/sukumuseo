@@ -42,12 +42,20 @@ export default async function AdminPhotosPage({ searchParams }: PageProps) {
       </Link>
       <div className="mt-4 flex items-center justify-between gap-4">
         <h1 className="text-3xl font-bold">Kuvat</h1>
-        <Link
-          href="/admin/photos/new"
-          className="px-4 py-2 rounded-md bg-[color:var(--accent)] text-white text-sm font-medium"
-        >
-          Uusi valokuva
-        </Link>
+        <div className="flex gap-2">
+          <Link
+            href="/admin/photos/bulk"
+            className="px-4 py-2 rounded-md border border-[color:var(--border)] text-sm hover:border-[color:var(--accent)]"
+          >
+            Useita kuvia
+          </Link>
+          <Link
+            href="/admin/photos/new"
+            className="px-4 py-2 rounded-md bg-[color:var(--accent)] text-white text-sm font-medium"
+          >
+            Uusi valokuva
+          </Link>
+        </div>
       </div>
 
       <nav className="mt-6 flex flex-wrap gap-2 text-sm">
