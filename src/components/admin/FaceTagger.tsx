@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import PhotoCrop from "@/components/PhotoCrop";
+import PersonPicker, { type PickPerson } from "@/components/admin/PersonPicker";
 import type { FaceBox } from "@/lib/types";
 
 // face-api.js is loaded lazily so the admin bundle isn't paid on other routes,
@@ -18,7 +20,10 @@ const MODEL_URL = "/models";
 // user confirmation regardless.
 const MATCH_THRESHOLD = 0.6;
 
-type Person = { id: string; name: string; faceDescriptors: number[][] };
+type Person = PickPerson & { faceDescriptors: number[][] };
+
+const RECENT_KEY = "sukumuseo.faceTagger.recent";
+const RECENT_MAX = 8;
 
 type WorkingBox = FaceBox & { _key: string; _fresh?: boolean };
 
@@ -26,12 +31,15 @@ export default function FaceTagger({
   photoId,
   imageUrl,
   initialFaces,
-  persons,
+  persons: initialPersons,
+  nextPhotoId,
 }: {
   photoId: string;
   imageUrl: string;
   initialFaces: FaceBox[];
   persons: Person[];
+  // Next photo that still has no tagged faces, for "save and next".
+  nextPhotoId?: string;
 }) {
   const router = useRouter();
   const imgRef = useRef<HTMLImageElement>(null);
@@ -49,6 +57,7 @@ export default function FaceTagger({
   const faceApiRef = useRef<FaceApi | null>(null);
   const [imgState, setImgState] = useState<"loading" | "ok" | "error">("loading");
   const [info, setInfo] = useState<string | null>(null);
+  const boxesRef = useRef<WorkingBox[]>([]);
   const [draft, setDraft] = useState<{
     x0: number;
     y0: number;
@@ -56,7 +65,41 @@ export default function FaceTagger({
     y1: number;
   } | null>(null);
 
+  const [persons, setPersons] = useState(initialPersons);
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+  // Only rendered inside the picker, which exists client-side only, so
+  // reading sessionStorage here cannot cause a hydration mismatch.
+  const [recentIds, setRecentIds] = useState<string[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      return JSON.parse(sessionStorage.getItem(RECENT_KEY) ?? "[]") as string[];
+    } catch {
+      return [];
+    }
+  });
+  const autoRan = useRef(false);
+
+  boxesRef.current = boxes;
   const personById = new Map(persons.map((p) => [p.id, p]));
+
+  // The photo may finish loading before React hydrates, so onLoad never
+  // fires; handle both. A photo with no faces yet is scanned automatically.
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img?.complete && img.naturalWidth) onImageReady();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function onImageReady() {
+    setImgState("ok");
+    if (autoRan.current) return;
+    autoRan.current = true;
+    if (initialFaces.length === 0) void detect();
+  }
+
+  function firstOpen(list: WorkingBox[], exceptKey?: string): string | null {
+    return list.find((b) => !b.personId && b._key !== exceptKey)?._key ?? null;
+  }
 
   async function ensureModels(): Promise<FaceApi | null> {
     if (faceApiRef.current && modelStatus === "ready") return faceApiRef.current;
@@ -150,11 +193,13 @@ export default function FaceTagger({
         };
       });
 
-      setBoxes((prev) => dedupe([...prev, ...fresh]));
+      const merged = dedupe([...boxesRef.current, ...fresh]);
+      setBoxes(merged);
+      setActiveKey(firstOpen(merged));
       setSaved(false);
       setInfo(
         fresh.length
-          ? `Löytyi ${fresh.length} kasvoa. Valitse jokaiselle henkilö ja paina Tallenna.`
+          ? `Löytyi ${fresh.length} kasvoa. Valitse jokaiselle henkilö oikealta.`
           : "Malli ei löytänyt kasvoja. Piirrä laatikko kuvaan hiirellä vetämällä, niin voit merkitä kasvon käsin.",
       );
     } catch (e) {
@@ -168,26 +213,61 @@ export default function FaceTagger({
   }
 
   function assignPerson(key: string, personId: string) {
-    setBoxes((prev) =>
-      prev.map((b) => (b._key === key ? { ...b, personId: personId || undefined } : b)),
+    const next = boxes.map((b) =>
+      b._key === key ? { ...b, personId: personId || undefined } : b,
     );
+    setBoxes(next);
     setSaved(false);
+    if (personId) {
+      // Jump to the next face that still needs a person.
+      setActiveKey(firstOpen(next, key));
+      const recent = [personId, ...recentIds.filter((id) => id !== personId)].slice(
+        0,
+        RECENT_MAX,
+      );
+      setRecentIds(recent);
+      try {
+        sessionStorage.setItem(RECENT_KEY, JSON.stringify(recent));
+      } catch {}
+    }
   }
 
   function removeBox(key: string) {
-    setBoxes((prev) => prev.filter((b) => b._key !== key));
+    const next = boxes.filter((b) => b._key !== key);
+    setBoxes(next);
+    if (activeKey === key) setActiveKey(firstOpen(next));
     setSaved(false);
   }
 
-  function acceptSuggestion(key: string) {
-    setBoxes((prev) =>
-      prev.map((b) =>
-        b._key === key && b.suggestedPersonId
-          ? { ...b, personId: b.suggestedPersonId }
-          : b,
-      ),
+  function acceptAllSuggestions() {
+    const next = boxes.map((b) =>
+      !b.personId && b.suggestedPersonId ? { ...b, personId: b.suggestedPersonId } : b,
     );
+    setBoxes(next);
+    setActiveKey(firstOpen(next));
     setSaved(false);
+  }
+
+  // Quick-create a person from the picker's search text ("Maija Virtanen"),
+  // then tag the active face with them.
+  async function createPerson(key: string, text: string) {
+    const parts = text.split(/\s+/).filter(Boolean);
+    const lastName = parts.length > 1 ? parts.pop()! : "";
+    const firstName = parts.join(" ");
+    const res = await fetch("/api/persons", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ firstName, lastName }),
+    });
+    if (!res.ok) throw new Error(await errorText(res, "Henkilön luonti"));
+    const { person } = (await res.json()) as {
+      person: { id: string; fullName: string };
+    };
+    setPersons((prev) => [
+      ...prev,
+      { id: person.id, name: person.fullName, detail: "uusi", faceDescriptors: [] },
+    ]);
+    assignPerson(key, person.id);
   }
 
   function relPoint(e: React.PointerEvent<HTMLDivElement>) {
@@ -217,17 +297,25 @@ export default function FaceTagger({
     const w = Math.abs(draft.x1 - draft.x0);
     const h = Math.abs(draft.y1 - draft.y0);
     setDraft(null);
-    // Ignore stray clicks; a real face box is at least ~2% of the image.
-    if (w < 0.02 || h < 0.02) return;
-    setBoxes((prev) => [
-      ...prev,
-      { x, y, w, h, _key: `manual-${Date.now()}` },
-    ]);
+    if (w < 0.02 || h < 0.02) {
+      // A click, not a drag: select the (smallest) face box under the pointer.
+      const hit = boxes
+        .filter(
+          (b) =>
+            draft.x1 >= b.x && draft.x1 <= b.x + b.w && draft.y1 >= b.y && draft.y1 <= b.y + b.h,
+        )
+        .sort((a, b) => a.w * a.h - b.w * b.h)[0];
+      if (hit) setActiveKey(hit._key);
+      return;
+    }
+    const key = `manual-${Date.now()}`;
+    setBoxes((prev) => [...prev, { x, y, w, h, _key: key }]);
+    setActiveKey(key);
     setSaved(false);
-    setInfo("Laatikko lisätty. Valitse sille henkilö oikealta ja paina Tallenna.");
+    setInfo("Laatikko lisätty. Valitse sille henkilö oikealta.");
   }
 
-  async function save() {
+  async function save(goNext = false) {
     setSaving(true);
     setError(null);
     setSaved(false);
@@ -269,6 +357,10 @@ export default function FaceTagger({
       if (!res.ok) throw new Error(await errorText(res, "Kuvan tallennus"));
       setSaved(true);
       setInfo(null);
+      if (goNext && nextPhotoId) {
+        router.push(`/admin/photos/${nextPhotoId}`);
+        return;
+      }
       // Refresh server data so the person/photo pages reflect the new tags.
       router.refresh();
     } catch (e) {
@@ -278,8 +370,11 @@ export default function FaceTagger({
     }
   }
 
+  const openCount = boxes.filter((b) => !b.personId).length;
+  const suggestionCount = boxes.filter((b) => !b.personId && b.suggestedPersonId).length;
+
   return (
-    <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_360px]">
       <div>
         <div
           ref={wrapRef}
@@ -291,7 +386,7 @@ export default function FaceTagger({
             src={imageUrl}
             alt=""
             crossOrigin="anonymous"
-            onLoad={() => setImgState("ok")}
+            onLoad={onImageReady}
             onError={() => setImgState("error")}
             className="block max-w-full h-auto"
           />
@@ -324,10 +419,13 @@ export default function FaceTagger({
               : suggested
                 ? "border-amber-400"
                 : "border-red-500";
+            const active = b._key === activeKey;
             return (
               <div
                 key={b._key}
-                className={`absolute border-2 ${color} pointer-events-none`}
+                className={`absolute border-2 ${color} pointer-events-none ${
+                  active ? "ring-2 ring-sky-400 ring-offset-1 ring-offset-black/40" : ""
+                }`}
                 style={{
                   left: `${b.x * 100}%`,
                   top: `${b.y * 100}%`,
@@ -336,6 +434,7 @@ export default function FaceTagger({
                 }}
               >
                 <span className="absolute -top-5 left-0 text-[10px] px-1 bg-black/70 text-white whitespace-nowrap">
+                  {boxes.indexOf(b) + 1}.{" "}
                   {person
                     ? person.name
                     : suggested
@@ -354,23 +453,35 @@ export default function FaceTagger({
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button
             type="button"
+            onClick={() => void save()}
+            disabled={saving}
+            className="px-4 py-2 rounded-md bg-[color:var(--accent)] text-white text-sm font-medium disabled:opacity-60"
+          >
+            {saving ? "Tallennetaan…" : "Tallenna"}
+          </button>
+          {nextPhotoId && (
+            <button
+              type="button"
+              onClick={() => void save(true)}
+              disabled={saving}
+              className="px-3 py-2 rounded-md border border-[color:var(--border)] text-sm disabled:opacity-60"
+            >
+              Tallenna ja seuraava kuva →
+            </button>
+          )}
+          <button
+            type="button"
             onClick={detect}
             disabled={detecting || modelStatus === "loading"}
-            className="px-3 py-2 rounded-md bg-[color:var(--accent)] text-white text-sm disabled:opacity-60"
+            className="px-3 py-2 rounded-md border border-[color:var(--border)] text-sm disabled:opacity-60"
           >
             {detecting
               ? "Tunnistetaan…"
               : modelStatus === "loading"
                 ? "Ladataan mallia…"
-                : "Tunnista kasvot"}
-          </button>
-          <button
-            type="button"
-            onClick={save}
-            disabled={saving}
-            className="px-3 py-2 rounded-md border border-[color:var(--border)] text-sm disabled:opacity-60"
-          >
-            {saving ? "Tallennetaan…" : "Tallenna"}
+                : boxes.length
+                  ? "Tunnista uudelleen"
+                  : "Tunnista kasvot"}
           </button>
           {saved && (
             <span className="text-sm text-green-600">Tallennettu ✓</span>
@@ -384,10 +495,10 @@ export default function FaceTagger({
                 Katso kuvasivu →
               </Link>
               <Link
-                href="/admin"
+                href="/admin/photos?filter=untagged"
                 className="text-sm text-[color:var(--accent)] hover:underline"
               >
-                Ylläpitoon / lisää uusi kuva
+                Muut merkitsemättömät kuvat
               </Link>
             </>
           )}
@@ -403,75 +514,142 @@ export default function FaceTagger({
             lataa sivu uudelleen.
           </p>
         )}
+        {(detecting || modelStatus === "loading") && !error && (
+          <p className="mt-2 text-sm text-[color:var(--muted)]">
+            Etsitään kasvoja kuvasta…
+          </p>
+        )}
         {info && !error && (
           <p className="mt-2 text-sm text-[color:var(--muted)]">{info}</p>
         )}
         <p className="mt-2 text-xs text-[color:var(--muted)]">
-          Vihreä laatikko = vahvistettu, keltainen = mallin ehdotus, punainen =
-          tuntematon. Vedä kuvassa piirtääksesi laatikon käsin.
+          Napsauta kasvoa kuvassa valitaksesi sen, tai vedä kuvaan uusi laatikko.
+          Vihreä = vahvistettu, keltainen = mallin ehdotus, punainen = tuntematon.
         </p>
       </div>
 
       <aside className="grid gap-3 content-start">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-[color:var(--muted)]">
-          Kasvot ({boxes.length})
-        </h2>
-        {boxes.length === 0 && (
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-[color:var(--muted)]">
+            Kasvot ({boxes.length})
+          </h2>
+          {openCount > 0 && (
+            <span className="text-xs text-[color:var(--muted)]">
+              {openCount} ilman henkilöä
+            </span>
+          )}
+        </div>
+        {suggestionCount > 0 && (
+          <button
+            type="button"
+            onClick={acceptAllSuggestions}
+            className="px-3 py-1.5 rounded-md bg-amber-500 text-white text-sm"
+          >
+            Hyväksy kaikki ehdotukset ({suggestionCount})
+          </button>
+        )}
+        {boxes.length === 0 && !detecting && modelStatus !== "loading" && (
           <p className="text-sm text-[color:var(--muted)]">
-            Paina &ldquo;Tunnista kasvot&rdquo; tai piirrä laatikko kuvaan
-            vetämällä.
+            Kasvoja ei ole vielä merkitty. Vedä kuvaan laatikko kasvon ympärille
+            tai paina &ldquo;Tunnista kasvot&rdquo;.
           </p>
         )}
         <ul className="grid gap-3">
-          {boxes.map((b, i) => (
-            <li
-              key={b._key}
-              className="rounded-md border border-[color:var(--border)] p-3 text-sm grid gap-2"
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-medium">#{i + 1}</span>
-                <button
-                  type="button"
-                  onClick={() => removeBox(b._key)}
-                  className="text-xs text-red-600 hover:underline"
-                >
-                  poista
-                </button>
-              </div>
-              {b.suggestedPersonId && !b.personId && (
-                <div className="flex items-center justify-between gap-2 rounded bg-amber-50 dark:bg-amber-950/30 p-2 text-xs">
-                  <span>
-                    Ehdotus:{" "}
-                    <strong>
-                      {personById.get(b.suggestedPersonId)?.name ?? "?"}
-                    </strong>
-                    {b.confidence
-                      ? ` · ${Math.round(b.confidence * 100)}%`
-                      : ""}
-                  </span>
+          {boxes.map((b, i) => {
+            const person = b.personId ? personById.get(b.personId) : undefined;
+            const suggested = b.suggestedPersonId
+              ? personById.get(b.suggestedPersonId)
+              : undefined;
+            const active = b._key === activeKey;
+            return (
+              <li
+                key={b._key}
+                className={`rounded-md border p-2 text-sm grid gap-2 ${
+                  active
+                    ? "border-sky-400 ring-1 ring-sky-400"
+                    : "border-[color:var(--border)]"
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <div className="w-12 shrink-0">
+                    <PhotoCrop
+                      src={imageUrl}
+                      box={{ x: b.x, y: b.y, w: b.w, h: b.h }}
+                      aspect={1}
+                      className="rounded"
+                    />
+                  </div>
                   <button
                     type="button"
-                    onClick={() => acceptSuggestion(b._key)}
-                    className="px-2 py-0.5 rounded bg-amber-500 text-white text-xs"
+                    onClick={() => setActiveKey(active ? null : b._key)}
+                    className="min-w-0 flex-1 text-left"
                   >
-                    hyväksy
+                    <span className="block text-xs text-[color:var(--muted)]">
+                      #{i + 1}
+                    </span>
+                    {person ? (
+                      <>
+                        <span className="block font-medium truncate">{person.name}</span>
+                        {person.detail && (
+                          <span className="block text-xs text-[color:var(--muted)] truncate">
+                            {person.detail}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="block text-[color:var(--muted)]">
+                        {suggested
+                          ? `Ehdotus: ${suggested.name}`
+                          : "Valitse henkilö"}
+                      </span>
+                    )}
                   </button>
+                  <div className="shrink-0 grid gap-1 text-right text-xs">
+                    {person && !active && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveKey(b._key)}
+                        className="text-[color:var(--accent)] hover:underline"
+                      >
+                        vaihda
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => removeBox(b._key)}
+                      className="text-red-600 hover:underline"
+                    >
+                      poista
+                    </button>
+                  </div>
                 </div>
-              )}
-              <select
-                value={b.personId ?? ""}
-                onChange={(e) => assignPerson(b._key, e.target.value)}
-                className="px-2 py-1 rounded border border-[color:var(--border)] bg-[color:var(--card)] text-sm"
-              >
-                <option value="">— valitse henkilö —</option>
-                {persons.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </li>
-          ))}
+                {active && (
+                  <PersonPicker
+                    key={b._key}
+                    persons={persons}
+                    suggestedId={b.suggestedPersonId}
+                    suggestedNote={
+                      b.confidence
+                        ? `ehdotus ${Math.round(b.confidence * 100)}%`
+                        : "ehdotus"
+                    }
+                    recentIds={recentIds}
+                    onPick={(id) => assignPerson(b._key, id)}
+                    onCreate={(text) => createPerson(b._key, text)}
+                  />
+                )}
+                {active && person && (
+                  <button
+                    type="button"
+                    onClick={() => assignPerson(b._key, "")}
+                    className="justify-self-start text-xs text-[color:var(--muted)] hover:underline"
+                  >
+                    tyhjennä valinta
+                  </button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </aside>
     </div>
