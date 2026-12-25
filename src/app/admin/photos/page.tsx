@@ -1,0 +1,120 @@
+import Link from "next/link";
+import { getPhotos } from "@/lib/data";
+import type { Photo } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Kuvat · Ylläpito" };
+
+const FILTERS = [
+  { key: "all", label: "Kaikki" },
+  { key: "untagged", label: "Kasvot merkitsemättä" },
+  { key: "unenhanced", label: "Parantamatta" },
+  { key: "enhanced", label: "Parannetut" },
+] as const;
+type Filter = (typeof FILTERS)[number]["key"];
+
+const match: Record<Filter, (p: Photo) => boolean> = {
+  all: () => true,
+  untagged: (p) => !p.faces?.length,
+  unenhanced: (p) => !p.originalImageUrl,
+  enhanced: (p) => !!p.originalImageUrl,
+};
+
+type PageProps = { searchParams: Promise<{ filter?: string }> };
+
+export default async function AdminPhotosPage({ searchParams }: PageProps) {
+  const sp = await searchParams;
+  const filter: Filter = FILTERS.some((f) => f.key === sp.filter)
+    ? (sp.filter as Filter)
+    : "all";
+  const all = (await getPhotos()).filter((p) => !!p.imageUrl);
+  const photos = all
+    .filter(match[filter])
+    .sort((a, b) => (b.uploadedAt ?? "").localeCompare(a.uploadedAt ?? ""));
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-10">
+      <Link
+        href="/admin"
+        className="text-sm text-[color:var(--accent)] hover:underline"
+      >
+        ← Ylläpitoon
+      </Link>
+      <div className="mt-4 flex items-center justify-between gap-4">
+        <h1 className="text-3xl font-bold">Kuvat</h1>
+        <Link
+          href="/admin/photos/new"
+          className="px-4 py-2 rounded-md bg-[color:var(--accent)] text-white text-sm font-medium"
+        >
+          Uusi valokuva
+        </Link>
+      </div>
+
+      <nav className="mt-6 flex flex-wrap gap-2 text-sm">
+        {FILTERS.map((f) => {
+          const count = all.filter(match[f.key]).length;
+          const active = f.key === filter;
+          return (
+            <Link
+              key={f.key}
+              href={f.key === "all" ? "/admin/photos" : `/admin/photos?filter=${f.key}`}
+              className={`px-3 py-1.5 rounded-full border ${
+                active
+                  ? "border-[color:var(--accent)] bg-[color:var(--accent)] text-white"
+                  : "border-[color:var(--border)] hover:border-[color:var(--accent)]"
+              }`}
+            >
+              {f.label} ({count})
+            </Link>
+          );
+        })}
+      </nav>
+
+      {photos.length === 0 ? (
+        <p className="mt-6 text-[color:var(--muted)]">Ei kuvia tässä näkymässä.</p>
+      ) : (
+        <ul className="mt-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+          {photos.map((p) => (
+            <li key={p.id}>
+              <Link
+                href={`/admin/photos/${p.id}`}
+                className="block overflow-hidden rounded-md border border-[color:var(--border)] bg-[color:var(--card)] hover:border-[color:var(--accent)]"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={p.imageUrl}
+                  alt={p.title}
+                  loading="lazy"
+                  className="aspect-square w-full object-cover"
+                />
+                <div className="p-2 text-xs grid gap-1">
+                  <div className="font-medium truncate">{p.title}</div>
+                  <div className="flex flex-wrap gap-1">
+                    <Chip ok={!!p.faces?.length}>
+                      {p.faces?.length ? `${p.faces.length} kasvoa` : "ei kasvoja"}
+                    </Chip>
+                    {p.originalImageUrl && <Chip ok>parannettu</Chip>}
+                  </div>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function Chip({ ok, children }: { ok: boolean; children: React.ReactNode }) {
+  return (
+    <span
+      className={`rounded-full px-2 py-0.5 text-[10px] ${
+        ok
+          ? "bg-green-600/15 text-green-700 dark:text-green-400"
+          : "bg-[color:var(--border)] text-[color:var(--muted)]"
+      }`}
+    >
+      {children}
+    </span>
+  );
+}

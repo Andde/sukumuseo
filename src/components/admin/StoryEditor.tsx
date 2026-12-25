@@ -14,12 +14,14 @@ export default function StoryEditor({
   persons,
   places,
   claudeOcr = false,
+  openOcr = false,
   photos = [],
 }: {
   story?: Story;
   persons: Option[];
   places: Option[];
   claudeOcr?: boolean;
+  openOcr?: boolean;
   photos?: PickerPhoto[];
 }) {
   const router = useRouter();
@@ -146,6 +148,7 @@ export default function StoryEditor({
 
       <TextFromImage
         claudeAvailable={claudeOcr}
+        defaultOpen={openOcr}
         onText={(text) =>
           setContent((prev) => (prev.trim() ? `${prev.trimEnd()}\n\n${text}` : text))
         }

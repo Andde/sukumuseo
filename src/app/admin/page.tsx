@@ -1,110 +1,187 @@
 import Link from "next/link";
-import { getPersons, getPlaces, getPhotos, getSettings } from "@/lib/data";
+import {
+  getBranches,
+  getPersons,
+  getPhotos,
+  getPlaces,
+  getSettings,
+  getStories,
+} from "@/lib/data";
+import AdminTile from "@/components/admin/AdminTile";
 import HeroPicker from "@/components/admin/HeroPicker";
-import UploadForm from "@/components/admin/UploadForm";
-import { directUploadMode } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Ylläpito · Hirvosen sukumuseo" };
 
 export default async function AdminPage() {
-  const [persons, places, photos, settings] = await Promise.all([
-    getPersons(),
-    getPlaces(),
-    getPhotos(),
-    getSettings(),
-  ]);
+  const [persons, places, photos, stories, branches, settings] =
+    await Promise.all([
+      getPersons(),
+      getPlaces(),
+      getPhotos(),
+      getStories(),
+      getBranches(),
+      getSettings(),
+    ]);
+  const claude = Boolean(process.env.ANTHROPIC_API_KEY);
 
-  const recent = [...photos]
-    .filter((p) => !!p.imageUrl)
+  const withImage = photos.filter((p) => !!p.imageUrl);
+  const untagged = withImage.filter((p) => !p.faces?.length);
+  const unenhanced = withImage.filter((p) => !p.originalImageUrl);
+  const queue = [...untagged]
     .sort((a, b) => (b.uploadedAt ?? "").localeCompare(a.uploadedAt ?? ""))
-    .slice(0, 12);
+    .slice(0, 6);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10">
       <h1 className="text-3xl font-bold">Ylläpito</h1>
       <p className="mt-2 text-[color:var(--muted)]">
-        Lisää valokuvia ja liitä niihin henkilöitä, paikkoja ja aiheita.
+        <span className="rounded-full bg-[color:var(--accent)] px-2 py-0.5 text-[10px] font-semibold text-white">
+          AI
+        </span>{" "}
+        = tekoälyavusteinen. Tarkistat aina tuloksen ennen tallennusta.
       </p>
 
-      <nav className="mt-6 flex flex-wrap gap-3 text-sm">
-        <Link
-          href="/admin/persons"
-          className="px-4 py-2 rounded-md border border-[color:var(--border)] hover:border-[color:var(--accent)]"
-        >
-          Henkilöt
-        </Link>
-        <Link
-          href="/admin/places"
-          className="px-4 py-2 rounded-md border border-[color:var(--border)] hover:border-[color:var(--accent)]"
-        >
-          Paikat
-        </Link>
-        <Link
-          href="/admin/stories"
-          className="px-4 py-2 rounded-md border border-[color:var(--border)] hover:border-[color:var(--accent)]"
-        >
-          Tarinat
-        </Link>
-        <Link
-          href="/admin/branches"
-          className="px-4 py-2 rounded-md border border-[color:var(--border)] hover:border-[color:var(--accent)]"
-        >
-          Sukuhaarat
-        </Link>
-      </nav>
-
-      <section className="mt-8 rounded-md border border-[color:var(--border)] bg-[color:var(--card)] p-6">
-        <h2 className="text-xl font-semibold mb-4">Uusi valokuva</h2>
-        <UploadForm
-          persons={persons.map((p) => ({ id: p.id, name: p.fullName }))}
-          places={places.map((p) => ({ id: p.id, name: p.name }))}
-          mode={directUploadMode()}
-        />
+      <section className="mt-8">
+        <h2 className="text-xl font-semibold mb-3">Lisää uutta</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <AdminTile
+            href="/admin/photos/new"
+            icon="📷"
+            title="Valokuva"
+            desc="Lataa kuva tiedostosta tai kameralla ja liitä siihen henkilöt, paikka ja aiheet."
+          />
+          <AdminTile
+            href="/admin/persons/import"
+            icon="🧾"
+            title="Perhekunta kuvasta"
+            desc="Kuvaa perhekuntalehti: henkilöt ja sukulinkit luodaan automaattisesti."
+            ai
+            missingKey={!claude}
+          />
+          <AdminTile
+            href="/admin/stories/new?ocr=1"
+            icon="📜"
+            title="Tarina kuvasta"
+            desc="Litteroi kirje, muistelma tai lehtileike tekstiksi. Käsinkirjoitus vaatii Clauden."
+            ai
+          />
+          <AdminTile
+            href="/admin/persons/new"
+            icon="👤"
+            title="Henkilö käsin"
+            desc="Lisää henkilö ja hänen sukulaisensa lomakkeella."
+          />
+          <AdminTile
+            href="/admin/stories/new"
+            icon="✍️"
+            title="Tarina käsin"
+            desc="Kirjoita tarina tai artikkeli itse."
+          />
+          <AdminTile
+            href="/admin/places/new"
+            icon="📍"
+            title="Paikka"
+            desc="Lisää kotitila, kylä tai kaupunki."
+          />
+        </div>
       </section>
 
-      {photos.some((p) => !!p.imageUrl) && (
-        <section className="mt-10 rounded-md border border-[color:var(--border)] bg-[color:var(--card)] p-6">
-          <HeroPicker
-            photos={photos
-              .filter((p) => !!p.imageUrl)
-              .map((p) => ({ id: p.id, title: p.title, imageUrl: p.imageUrl! }))}
-            initial={settings.heroPhotoId ?? ""}
+      <section className="mt-10">
+        <h2 className="text-xl font-semibold mb-3">Käsittele kuvia tekoälyllä</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <AdminTile
+            href="/admin/photos?filter=untagged"
+            icon="🙂"
+            title="Merkitse kasvot"
+            desc="Tunnista kuvien kasvot ja liitä ne henkilöihin."
+            ai
+            meta={
+              untagged.length
+                ? `${untagged.length} kuvaa odottaa`
+                : "Kaikki kuvat käsitelty"
+            }
           />
-        </section>
-      )}
+          <AdminTile
+            href="/admin/photos?filter=unenhanced"
+            icon="✨"
+            title="Paranna vanhoja kuvia"
+            desc="Terävöitä ja korjaa kasvoja. Alkuperäinen säilyy."
+            ai
+            meta={
+              unenhanced.length
+                ? `${unenhanced.length} kuvaa parantamatta`
+                : "Kaikki kuvat parannettu"
+            }
+          />
+        </div>
 
-      {recent.length > 0 && (
-        <section className="mt-10">
-          <h2 className="text-xl font-semibold mb-4">Viimeksi lisätyt</h2>
-          <ul className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-            {recent.map((p) => (
-              <li key={p.id}>
-                <Link
-                  href={`/admin/photos/${p.id}`}
-                  className="block rounded-md border border-[color:var(--border)] overflow-hidden hover:border-[color:var(--accent)]"
-                >
-                  {p.imageUrl && (
-                    // eslint-disable-next-line @next/next/no-img-element
+        {queue.length > 0 && (
+          <div className="mt-4">
+            <p className="mb-2 text-xs text-[color:var(--muted)]">
+              Kasvot merkitsemättä, uusimmat:
+            </p>
+            <ul className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+              {queue.map((p) => (
+                <li key={p.id}>
+                  <Link
+                    href={`/admin/photos/${p.id}`}
+                    title={p.title}
+                    className="block overflow-hidden rounded-md border border-[color:var(--border)] hover:border-[color:var(--accent)]"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={p.imageUrl}
                       alt={p.title}
+                      loading="lazy"
                       className="aspect-square w-full object-cover"
                     />
-                  )}
-                  <div className="p-2 text-xs">
-                    <div className="font-medium truncate">{p.title}</div>
-                    <div className="text-[color:var(--muted)]">
-                      {p.faces?.length
-                        ? `${p.faces.length} kasvoa`
-                        : "Merkitse kasvot →"}
-                    </div>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+
+      <section className="mt-10">
+        <h2 className="text-xl font-semibold mb-3">Hallinta</h2>
+        <nav className="flex flex-wrap gap-3 text-sm">
+          {[
+            { href: "/admin/photos", label: `Kuvat (${withImage.length})` },
+            { href: "/admin/persons", label: `Henkilöt (${persons.length})` },
+            { href: "/admin/places", label: `Paikat (${places.length})` },
+            { href: "/admin/stories", label: `Tarinat (${stories.length})` },
+            { href: "/admin/branches", label: `Sukuhaarat (${branches.length})` },
+            { href: "/tree", label: "Sukupuu →" },
+          ].map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              className="px-4 py-2 rounded-md border border-[color:var(--border)] hover:border-[color:var(--accent)]"
+            >
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+      </section>
+
+      {withImage.length > 0 && (
+        <details className="mt-10 rounded-md border border-[color:var(--border)] bg-[color:var(--card)] p-4">
+          <summary className="cursor-pointer text-sm font-semibold">
+            Etusivun kuva
+          </summary>
+          <div className="mt-4">
+            <HeroPicker
+              photos={withImage.map((p) => ({
+                id: p.id,
+                title: p.title,
+                imageUrl: p.imageUrl!,
+              }))}
+              initial={settings.heroPhotoId ?? ""}
+            />
+          </div>
+        </details>
       )}
     </div>
   );

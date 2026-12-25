@@ -11,11 +11,13 @@ type Engine = "tesseract" | "claude";
 export default function TextFromImage({
   claudeAvailable,
   onText,
+  defaultOpen = false,
 }: {
   claudeAvailable: boolean;
   onText: (text: string) => void;
+  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [engine, setEngine] = useState<Engine>(
     claudeAvailable ? "claude" : "tesseract",

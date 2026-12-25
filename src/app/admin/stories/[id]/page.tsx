@@ -6,11 +6,18 @@ import StoryEditor from "@/components/admin/StoryEditor";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Tarina · Ylläpito" };
 
-type PageProps = { params: Promise<{ id: string }> };
+type PageProps = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ ocr?: string }>;
+};
 
 // `/admin/stories/new` creates, any other id edits that story.
-export default async function AdminStoryPage({ params }: PageProps) {
+export default async function AdminStoryPage({
+  params,
+  searchParams,
+}: PageProps) {
   const { id } = await params;
+  const { ocr } = await searchParams;
   const [stories, persons, places, photos] = await Promise.all([
     getStories(),
     getPersons(),
@@ -36,6 +43,7 @@ export default async function AdminStoryPage({ params }: PageProps) {
         persons={persons.map((p) => ({ id: p.id, name: p.fullName }))}
         places={places.map((p) => ({ id: p.id, name: p.name }))}
         claudeOcr={Boolean(process.env.ANTHROPIC_API_KEY)}
+        openOcr={ocr === "1"}
         photos={photos.filter((p) => !!p.imageUrl).map((p) => ({ id: p.id, title: p.title, imageUrl: p.imageUrl! }))}
       />
     </div>
