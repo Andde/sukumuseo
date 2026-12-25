@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Story } from "@/lib/types";
+import TextFromImage from "./TextFromImage";
 
 type Option = { id: string; name: string };
 
@@ -11,10 +12,12 @@ export default function StoryEditor({
   story,
   persons,
   places,
+  claudeOcr = false,
 }: {
   story?: Story;
   persons: Option[];
   places: Option[];
+  claudeOcr?: boolean;
 }) {
   const router = useRouter();
   const [title, setTitle] = useState(story?.title ?? "");
@@ -135,6 +138,13 @@ export default function StoryEditor({
           Tyhjä rivi erottaa kappaleet.
         </span>
       </label>
+
+      <TextFromImage
+        claudeAvailable={claudeOcr}
+        onText={(text) =>
+          setContent((prev) => (prev.trim() ? `${prev.trimEnd()}\n\n${text}` : text))
+        }
+      />
 
       <div className="grid grid-cols-2 gap-4">
         <label className="grid gap-1 text-sm">

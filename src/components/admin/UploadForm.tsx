@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { upload, uploadPresigned } from "@vercel/blob/client";
+import WebcamCapture from "./WebcamCapture";
 
 type Option = { id: string; name: string };
 
@@ -32,12 +33,23 @@ export default function UploadForm({
   const [tags, setTags] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const previewUrl = useMemo(
+    () => (file ? URL.createObjectURL(file) : null),
+    [file],
+  );
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     if (!file) {
-      setError("Valitse kuvatiedosto.");
+      setError("Valitse kuvatiedosto tai ota kuva kameralla.");
       return;
     }
     const form = new FormData();
@@ -106,16 +118,52 @@ export default function UploadForm({
 
   return (
     <form onSubmit={submit} className="grid gap-4">
-      <label className="grid gap-1 text-sm">
-        <span className="font-medium">Kuvatiedosto</span>
-        <input
-          type="file"
-          accept="image/*"
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          required
-          className="text-sm"
-        />
-      </label>
+      <div className="grid gap-2 text-sm">
+        <span className="font-medium">Kuva</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={(e) => {
+              setFile(e.target.files?.[0] ?? null);
+              setCameraOpen(false);
+            }}
+            className="text-sm"
+          />
+          <button
+            type="button"
+            onClick={() => setCameraOpen(true)}
+            disabled={cameraOpen}
+            className="px-3 py-1.5 rounded-md border border-[color:var(--border)] hover:border-[color:var(--accent)] text-sm disabled:opacity-60"
+          >
+            📷 Ota kuva kameralla
+          </button>
+        </div>
+        {cameraOpen && (
+          <WebcamCapture
+            onCapture={(f) => {
+              if (fileInputRef.current) fileInputRef.current.value = "";
+              setFile(f);
+              setCameraOpen(false);
+            }}
+            onClose={() => setCameraOpen(false)}
+          />
+        )}
+        {previewUrl && !cameraOpen && (
+          <div className="grid gap-1">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={previewUrl}
+              alt="Valitun kuvan esikatselu"
+              className="max-h-64 w-auto rounded border border-[color:var(--border)] object-contain"
+            />
+            <span className="text-xs text-[color:var(--muted)]">
+              {file?.name}
+            </span>
+          </div>
+        )}
+      </div>
 
       <label className="grid gap-1 text-sm">
         <span className="font-medium">Otsikko</span>

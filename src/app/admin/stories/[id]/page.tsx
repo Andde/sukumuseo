@@ -34,6 +34,7 @@ export default async function AdminStoryPage({ params }: PageProps) {
         story={story}
         persons={persons.map((p) => ({ id: p.id, name: p.fullName }))}
         places={places.map((p) => ({ id: p.id, name: p.name }))}
+        claudeOcr={Boolean(process.env.ANTHROPIC_API_KEY)}
       />
     </div>
   );
