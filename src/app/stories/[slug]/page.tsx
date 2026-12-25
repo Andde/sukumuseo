@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -6,6 +7,8 @@ import {
   getPhotoById,
   getPlaceById,
 } from "@/lib/data";
+import Breadcrumbs from "@/components/Breadcrumbs";
+import { mediumOf } from "@/lib/photoUrl";
 import CoverImage from "@/components/CoverImage";
 
 export const dynamic = "force-dynamic";
@@ -14,13 +17,24 @@ type PageProps = {
   params: Promise<{ slug: string }>;
 };
 
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const story = await getStoryBySlug((await params).slug);
+  if (!story) return { title: "Tarinaa ei löytynyt – Hirvosen sukumuseo" };
+  const description = (story.summary || story.content).slice(0, 160);
+  return {
+    title: `${story.title} – Hirvosen sukumuseo`,
+    description,
+    openGraph: { title: story.title, description },
+  };
+}
+
 export default async function StoryPage({ params }: PageProps) {
   const { slug } = await params;
   const story = await getStoryBySlug(slug);
   if (!story) notFound();
 
   const cover = story.coverPhotoId
-    ? (await getPhotoById(story.coverPhotoId))?.imageUrl
+    ? mediumOf((await getPhotoById(story.coverPhotoId)) ?? {})
     : undefined;
 
   const [persons, places] = await Promise.all([
@@ -41,12 +55,9 @@ export default async function StoryPage({ params }: PageProps) {
 
   return (
     <article className="mx-auto max-w-3xl px-4 py-10">
-      <Link
-        href="/stories"
-        className="text-sm text-[color:var(--accent)] hover:underline"
-      >
-        ← Kaikki tarinat
-      </Link>
+      <Breadcrumbs
+        items={[{ label: "Historia", href: "/stories" }, { label: story.title }]}
+      />
 
       {range && (
         <p className="mt-4 text-sm uppercase tracking-wide text-[color:var(--muted)]">
@@ -68,7 +79,7 @@ export default async function StoryPage({ params }: PageProps) {
         </p>
       )}
 
-      <div className="mt-8 leading-relaxed whitespace-pre-line text-lg">
+      <div className="mt-8 leading-relaxed whitespace-pre-line text-lg max-w-prose">
         {story.content}
       </div>
 

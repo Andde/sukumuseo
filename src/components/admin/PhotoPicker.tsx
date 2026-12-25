@@ -1,6 +1,7 @@
 "use client";
 
 import type { Crop } from "@/lib/portrait";
+import { sized, THUMB_WIDTH } from "@/lib/photoUrl";
 import PhotoCrop from "@/components/PhotoCrop";
 
 // A photo offered for selection. `box` (a person's face) makes the thumbnail
@@ -64,7 +65,7 @@ export default function PhotoPicker({
                 }`}
               >
                 <PhotoCrop
-                  src={p.imageUrl}
+                  src={sized(p.imageUrl, THUMB_WIDTH)}
                   box={p.box}
                   alt={p.title}
                   aspect={p.box ? 3 / 4 : 1}

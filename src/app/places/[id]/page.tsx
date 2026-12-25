@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -7,6 +8,8 @@ import {
   getDocumentsByPlace,
   getPhotosByPlace,
 } from "@/lib/data";
+import Breadcrumbs from "@/components/Breadcrumbs";
+import { mediumOf } from "@/lib/photoUrl";
 import CoverImage from "@/components/CoverImage";
 import DocumentCard from "@/components/DocumentCard";
 import PhotoCard from "@/components/PhotoCard";
@@ -17,13 +20,28 @@ type PageProps = {
   params: Promise<{ id: string }>;
 };
 
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const place = await getPlaceById((await params).id);
+  if (!place) return { title: "Paikkaa ei löytynyt – Hirvosen sukumuseo" };
+  const description =
+    place.description?.slice(0, 160) ||
+    [place.municipality, "Paikka Hirvosen suvun historiassa"]
+      .filter(Boolean)
+      .join(" · ");
+  return {
+    title: `${place.name} – Hirvosen sukumuseo`,
+    description,
+    openGraph: { title: place.name, description },
+  };
+}
+
 export default async function PlacePage({ params }: PageProps) {
   const { id } = await params;
   const place = await getPlaceById(id);
   if (!place) notFound();
 
   const cover = place.coverPhotoId
-    ? (await getPhotoById(place.coverPhotoId))?.imageUrl
+    ? mediumOf((await getPhotoById(place.coverPhotoId)) ?? {})
     : undefined;
 
   const [people, photos, documents] = await Promise.all([
@@ -36,12 +54,9 @@ export default async function PlacePage({ params }: PageProps) {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10">
-      <Link
-        href="/places"
-        className="text-sm text-[color:var(--accent)] hover:underline"
-      >
-        ← Kaikki paikat
-      </Link>
+      <Breadcrumbs
+        items={[{ label: "Paikat", href: "/places" }, { label: place.name }]}
+      />
 
       <h1 className="text-3xl font-bold mt-4">{place.name}</h1>
       {place.municipality && (

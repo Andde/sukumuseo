@@ -1,17 +1,49 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPhotoById, getPersonById, getPlaceById } from "@/lib/data";
+import type { Metadata } from "next";
+import {
+  getGalleryPhotos,
+  getPhotoById,
+  getPersonById,
+  getPlaceById,
+} from "@/lib/data";
+import {
+  filterPhotos,
+  filterQuery,
+  parseFilter,
+  sortGallery,
+} from "@/lib/gallery";
 import { isDocument } from "@/lib/photoKind";
+import { mediumOf } from "@/lib/photoUrl";
+import Breadcrumbs from "@/components/Breadcrumbs";
 import PhotoPlaceholder from "@/components/PhotoPlaceholder";
+import ZoomableImage from "@/components/ZoomableImage";
 
 export const dynamic = "force-dynamic";
 
 type PageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-export default async function PhotoPage({ params }: PageProps) {
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const photo = await getPhotoById((await params).id);
+  if (!photo) return { title: "Kuvaa ei löytynyt – Hirvosen sukumuseo" };
+  const description =
+    photo.description ||
+    [photo.year, isDocument(photo) ? "Asiakirja" : "Valokuva"]
+      .filter(Boolean)
+      .join(" · ");
+  return {
+    title: `${photo.title} – Hirvosen sukumuseo`,
+    description,
+    openGraph: { title: photo.title, description },
+  };
+}
+
+export default async function PhotoPage({ params, searchParams }: PageProps) {
   const { id } = await params;
+  const filter = parseFilter(await searchParams);
   const photo = await getPhotoById(id);
   if (!photo) notFound();
 
@@ -22,83 +54,144 @@ export default async function PhotoPage({ params }: PageProps) {
 
   const doc = isDocument(photo);
 
+  // Previous / next within the gallery selection the visitor came from (the
+  // whole gallery when the photo is not part of it).
+  let prev, next, position, total;
+  let qs = filterQuery(filter);
+  if (!doc) {
+    const everything = sortGallery(await getGalleryPhotos());
+    let list = filterPhotos(everything, filter);
+    if (!list.some((p) => p.id === photo.id)) {
+      list = everything;
+      qs = "";
+    }
+    const i = list.findIndex((p) => p.id === photo.id);
+    prev = i > 0 ? list[i - 1] : undefined;
+    next = i >= 0 && i < list.length - 1 ? list[i + 1] : undefined;
+    position = i + 1;
+    total = list.length;
+  }
+  const hrefOf = (pid: string) => `/photos/${pid}${qs ? `?${qs}` : ""}`;
+  const subtitle = [photo.year, place?.name].filter(Boolean).join(" · ");
+
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
-      <Link
-        href={doc ? "/stories" : "/photos"}
-        className="text-sm text-[color:var(--accent)] hover:underline"
-      >
-        {doc ? "← Historia" : "← Kaikki kuvat"}
-      </Link>
+    <div className="mx-auto max-w-6xl px-4 py-8 md:py-10">
+      <Breadcrumbs
+        items={[
+          doc
+            ? { label: "Historia", href: "/stories" }
+            : { label: "Kuvat", href: qs ? `/photos?${qs}` : "/photos" },
+          { label: photo.title },
+        ]}
+      />
 
-      <div className="mt-6">
-        {photo.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={photo.imageUrl}
-            alt={photo.title}
-            className="w-full rounded-md border border-[color:var(--border)]"
-          />
-        ) : (
-          <PhotoPlaceholder label={photo.title} aspect="landscape" />
+      <header className="mt-4">
+        <h1 className="text-2xl md:text-3xl font-bold">{photo.title}</h1>
+        {subtitle && (
+          <p className="mt-1 text-lg text-[color:var(--muted)]">{subtitle}</p>
         )}
-      </div>
+      </header>
 
-      <div className="mt-6">
-        <h1 className="text-2xl font-bold">{photo.title}</h1>
-        {photo.description && (
-          <p className="mt-2 text-[color:var(--muted)]">{photo.description}</p>
-        )}
+      {position && total && total > 1 && (
+        <nav
+          aria-label="Kuvien selaus"
+          className="mt-4 flex items-center justify-between gap-3 text-sm"
+        >
+          {prev ? (
+            <Link
+              href={hrefOf(prev.id)}
+              className="text-[color:var(--accent)] hover:underline py-1"
+            >
+              ← Edellinen
+            </Link>
+          ) : (
+            <span />
+          )}
+          <span className="text-[color:var(--muted)]">
+            {position} / {total}
+          </span>
+          {next ? (
+            <Link
+              href={hrefOf(next.id)}
+              className="text-[color:var(--accent)] hover:underline py-1"
+            >
+              Seuraava →
+            </Link>
+          ) : (
+            <span />
+          )}
+        </nav>
+      )}
 
-        <dl className="grid grid-cols-2 gap-y-2 gap-x-4 mt-6 text-sm max-w-md">
-          {photo.year && (
-            <>
-              <dt className="text-[color:var(--muted)]">Vuosi</dt>
-              <dd>{photo.year}</dd>
-            </>
+      <div className="mt-4 grid gap-8 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-start">
+        <div>
+          {photo.imageUrl ? (
+            <ZoomableImage
+              src={mediumOf(photo)!}
+              fullSrc={photo.imageUrl}
+              alt={photo.title}
+              hint={doc ? "Suurenna ja lue" : "Suurenna"}
+            />
+          ) : (
+            <PhotoPlaceholder label={photo.title} aspect="landscape" />
           )}
-          {place && (
-            <>
-              <dt className="text-[color:var(--muted)]">Paikka</dt>
-              <dd>
-                <Link
-                  href={`/places/${place.id}`}
-                  className="text-[color:var(--accent)] hover:underline"
-                >
-                  {place.name}
-                </Link>
-              </dd>
-            </>
-          )}
-          {photo.tags && photo.tags.length > 0 && (
-            <>
-              <dt className="text-[color:var(--muted)]">Aiheet</dt>
-              <dd>{photo.tags.join(", ")}</dd>
-            </>
-          )}
-        </dl>
+        </div>
 
-        {people.length > 0 && (
-          <section className="mt-8">
-            <h2 className="text-lg font-semibold mb-3">
-              {doc ? "Asiakirjassa mainitut" : "Kuvassa"}
-            </h2>
-            <ul className="flex flex-wrap gap-2">
-              {people.map((p) =>
-                p ? (
-                  <li key={p.id}>
-                    <Link
-                      href={`/persons/${p.id}`}
-                      className="px-3 py-1 rounded-full border border-[color:var(--border)] text-sm hover:border-[color:var(--accent)] hover:text-[color:var(--accent)]"
-                    >
-                      {p.fullName}
-                    </Link>
-                  </li>
-                ) : null,
-              )}
-            </ul>
-          </section>
-        )}
+        <div className="md:sticky md:top-6">
+          {photo.description && (
+            <p className="leading-relaxed whitespace-pre-line max-w-prose">
+              {photo.description}
+            </p>
+          )}
+
+          <dl
+            className={`grid grid-cols-[auto_1fr] gap-y-2 gap-x-4 text-sm ${
+              photo.description ? "mt-5" : ""
+            }`}
+          >
+            {place && (
+              <>
+                <dt className="text-[color:var(--muted)]">Paikka</dt>
+                <dd>
+                  <Link
+                    href={`/places/${place.id}`}
+                    className="text-[color:var(--accent)] hover:underline"
+                  >
+                    {place.name}
+                  </Link>
+                </dd>
+              </>
+            )}
+            {photo.tags && photo.tags.length > 0 && (
+              <>
+                <dt className="text-[color:var(--muted)]">Aiheet</dt>
+                <dd>{photo.tags.join(", ")}</dd>
+              </>
+            )}
+          </dl>
+
+          {people.length > 0 && (
+            <section className="mt-6">
+              <h2 className="text-lg font-semibold mb-3">
+                {doc ? "Asiakirjassa mainitut" : "Kuvassa"}
+              </h2>
+              <ul className="flex flex-wrap gap-2">
+                {people.map((p) =>
+                  p ? (
+                    <li key={p.id}>
+                      <Link
+                        href={`/persons/${p.id}`}
+                        className="inline-block px-3 py-1.5 rounded-full border border-[color:var(--border)] text-sm hover:border-[color:var(--accent)] hover:text-[color:var(--accent)]"
+                      >
+                        {p.fullName}
+                      </Link>
+                    </li>
+                  ) : null,
+                )}
+              </ul>
+            </section>
+          )}
+        </div>
       </div>
     </div>
   );

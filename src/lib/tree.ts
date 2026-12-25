@@ -42,10 +42,28 @@ export function childrenOf(idx: TreeIndex, id: string): Person[] {
   return (idx.children.get(id) ?? []).map((c) => idx.byId.get(c)!);
 }
 
+// Parents from either side: the person's own father/mother fields, plus
+// anyone who lists them as a child. Father and mother come first.
 export function parentsOf(idx: TreeIndex, id: string): Person[] {
   const p = idx.byId.get(id);
-  return [p?.fatherId, p?.motherId]
-    .filter((x): x is string => !!x && idx.byId.has(x))
+  const ids = new Set<string>();
+  for (const x of [p?.fatherId, p?.motherId]) {
+    if (x && x !== id && idx.byId.has(x)) ids.add(x);
+  }
+  for (const [parent, kids] of idx.children) {
+    if (parent !== id && kids.includes(id)) ids.add(parent);
+  }
+  return [...ids].map((x) => idx.byId.get(x)!);
+}
+
+// Spouses recorded on either side of the link (no co-parents inferred).
+export function spousesOf(idx: TreeIndex, id: string): Person[] {
+  const ids = new Set<string>(idx.byId.get(id)?.spouseIds ?? []);
+  for (const p of idx.byId.values()) {
+    if (p.spouseIds?.includes(id)) ids.add(p.id);
+  }
+  return [...ids]
+    .filter((x) => x !== id && idx.byId.has(x))
     .map((x) => idx.byId.get(x)!);
 }
 

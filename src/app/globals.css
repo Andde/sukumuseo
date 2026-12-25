@@ -3,7 +3,7 @@
 :root {
   --background: #faf8f3;
   --foreground: #2a221c;
-  --muted: #6b5f52;
+  --muted: #5e5246;
   --accent: #6b4a2b;
   --border: #d9cfbf;
   --card: #fffcf5;
@@ -35,6 +35,40 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Georgia, "Times New Roman", serif;
+}
+
+/* Keyboard focus: clearly visible on every interactive element. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* "Skip to content" link, visible only when focused. */
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 100;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.375rem;
+  background: var(--accent);
+  color: #fff;
+}
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+/* Loading skeleton */
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+.skeleton {
+  background: color-mix(in srgb, var(--border) 60%, transparent);
+  border-radius: 0.375rem;
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
 
 /* Family tree (/tree): nested lists; connector lines are an SVG overlay

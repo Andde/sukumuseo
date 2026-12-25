@@ -405,7 +405,7 @@ export default function FaceTagger({
   const suggestionCount = boxes.filter((b) => !b.personId && b.suggestedPersonId).length;
 
   return (
-    <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_360px]">
+    <div className="grid gap-6 grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_360px]">
       <div>
         <div
           ref={wrapRef}
@@ -481,7 +481,7 @@ export default function FaceTagger({
           })}
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-3">
+        <div className="mt-4 flex flex-wrap items-center gap-3 sticky bottom-0 z-20 -mx-4 px-4 py-3 border-t border-[color:var(--border)] bg-[color:var(--background)] md:static md:mx-0 md:px-0 md:py-0 md:border-0 md:bg-transparent">
           <button
             type="button"
             onClick={() => void save()}
@@ -559,7 +559,7 @@ export default function FaceTagger({
         </p>
       </div>
 
-      <aside className="grid gap-3 content-start">
+      <aside className="grid grid-cols-[minmax(0,1fr)] gap-3 content-start">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-[color:var(--muted)]">
             Kasvot ({boxes.length})
@@ -587,7 +587,7 @@ export default function FaceTagger({
             silloin käsitellyksi.
           </p>
         )}
-        <ul className="grid gap-3">
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-3">
           {boxes.map((b, i) => {
             const person = b.personId ? personById.get(b.personId) : undefined;
             const suggested = b.suggestedPersonId
@@ -597,7 +597,7 @@ export default function FaceTagger({
             return (
               <li
                 key={b._key}
-                className={`rounded-md border p-2 text-sm grid gap-2 ${
+                className={`rounded-md border p-2 text-sm grid grid-cols-[minmax(0,1fr)] gap-2 ${
                   active
                     ? "border-sky-400 ring-1 ring-sky-400"
                     : "border-[color:var(--border)]"

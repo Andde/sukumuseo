@@ -3,7 +3,7 @@ import type { Person } from "@/lib/types";
 import { formatLifeSpan, formatMaidenName } from "@/lib/format";
 import type { Portrait } from "@/lib/portrait";
 import PhotoCrop from "./PhotoCrop";
-import PhotoPlaceholder from "./PhotoPlaceholder";
+import PersonPlaceholder from "./PersonPlaceholder";
 
 export default function PersonCard({
   person,
@@ -20,7 +20,7 @@ export default function PersonCard({
       {portrait ? (
         <PhotoCrop src={portrait.src} box={portrait.box} alt={person.fullName} />
       ) : (
-        <PhotoPlaceholder label={person.fullName} aspect="portrait" />
+        <PersonPlaceholder name={person.fullName} />
       )}
       <div className="p-4">
         <h3 className="font-semibold text-lg group-hover:text-[color:var(--accent)]">

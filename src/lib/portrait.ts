@@ -1,4 +1,5 @@
 import type { Person, Photo } from "@/lib/types";
+import { mediumOf, sized, MEDIUM_WIDTH } from "@/lib/photoUrl";
 
 // Normalized (0..1) region of a photo.
 export type Crop = { x: number; y: number; w: number; h: number };
@@ -27,7 +28,7 @@ export function portraitOf(
   photo: Photo | undefined,
 ): Portrait | undefined {
   if (!photo?.imageUrl) return undefined;
-  return { src: photo.imageUrl, box: faceBoxFor(photo, person.id) };
+  return { src: mediumOf(photo)!, box: faceBoxFor(photo, person.id) };
 }
 
 export function portraitMap(
@@ -49,7 +50,10 @@ export function coverUrl(
   photos: Photo[],
 ): string | undefined {
   if (!photoId) return undefined;
-  return photos.find((p) => p.id === photoId)?.imageUrl;
+  return sized(
+    photos.find((p) => p.id === photoId)?.imageUrl,
+    MEDIUM_WIDTH,
+  );
 }
 
 export function coverMap(

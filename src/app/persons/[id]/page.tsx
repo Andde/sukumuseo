@@ -1,18 +1,22 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   getPersonById,
+  getPersons,
   getPlaceById,
   getBranchById,
   getDocumentsByPerson,
   getPhotosByPerson,
   getPhotoById,
-  formatLifeSpan,
 } from "@/lib/data";
-import { formatMaidenName } from "@/lib/format";
+import { formatLifeSpan, formatMaidenName } from "@/lib/format";
 import { portraitOf } from "@/lib/portrait";
+import { buildIndex, childrenOf, parentsOf, spousesOf } from "@/lib/tree";
+import type { Person } from "@/lib/types";
+import Breadcrumbs from "@/components/Breadcrumbs";
 import PhotoCrop from "@/components/PhotoCrop";
-import PhotoPlaceholder from "@/components/PhotoPlaceholder";
+import PersonPlaceholder from "@/components/PersonPlaceholder";
 import DocumentCard from "@/components/DocumentCard";
 import PhotoCard from "@/components/PhotoCard";
 
@@ -22,43 +26,75 @@ type PageProps = {
   params: Promise<{ id: string }>;
 };
 
+
+const clip = (s: string, n = 160) =>
+  s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s;
+
+// A full date worth showing as its own row; a bare year is already in the
+// subtitle.
+const fullDate = (d?: string) => (d && d.trim().length > 4 ? d : undefined);
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const person = await getPersonById((await params).id);
+  if (!person) return { title: "Henkilöä ei löytynyt – Hirvosen sukumuseo" };
+  const title = `${person.fullName} (${formatLifeSpan(person)})`;
+  const description = clip(
+    person.bio ||
+      [
+        person.maidenName ? formatMaidenName(person) : "",
+        person.occupation,
+        "Hirvosen suvun jäsen",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+  );
+  return {
+    title: `${title} – Hirvosen sukumuseo`,
+    description,
+    openGraph: { title, description },
+  };
+}
+
 export default async function PersonPage({ params }: PageProps) {
   const { id } = await params;
   const person = await getPersonById(id);
   if (!person) notFound();
 
-  const [birthPlace, branch, father, mother, spouses, children, photos, documents] =
-    await Promise.all([
-      person.birthPlaceId ? getPlaceById(person.birthPlaceId) : undefined,
-      person.familyBranchId ? getBranchById(person.familyBranchId) : undefined,
-      person.fatherId ? getPersonById(person.fatherId) : undefined,
-      person.motherId ? getPersonById(person.motherId) : undefined,
-      Promise.all(
-        (person.spouseIds ?? []).map((sid) => getPersonById(sid)),
-      ).then((rs) => rs.filter(Boolean)),
-      Promise.all(
-        (person.childrenIds ?? []).map((cid) => getPersonById(cid)),
-      ).then((rs) => rs.filter(Boolean)),
-      getPhotosByPerson(person.id),
-      getDocumentsByPerson(person.id),
-    ]);
+  const [birthPlace, branch, everyone, photos, documents] = await Promise.all([
+    person.birthPlaceId ? getPlaceById(person.birthPlaceId) : undefined,
+    person.familyBranchId ? getBranchById(person.familyBranchId) : undefined,
+    getPersons(),
+    getPhotosByPerson(person.id),
+    getDocumentsByPerson(person.id),
+  ]);
+
+  // Family links are read from both sides, exactly like the tree does.
+  const idx = buildIndex(everyone);
+  const parents = parentsOf(idx, person.id);
+  const spouses = spousesOf(idx, person.id);
+  const children = childrenOf(idx, person.id);
+  const hasFamily = parents.length + spouses.length + children.length > 0;
 
   const portrait = portraitOf(
     person,
     person.portraitPhotoId ? await getPhotoById(person.portraitPhotoId) : undefined,
   );
 
-  return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
-      <Link
-        href="/persons"
-        className="text-sm text-[color:var(--accent)] hover:underline"
-      >
-        ← Kaikki henkilöt
-      </Link>
+  const birthRow = birthPlace || fullDate(person.birthDate);
+  const deathRow = fullDate(person.deathDate);
 
-      <div className="grid md:grid-cols-3 gap-8 mt-6">
-        <div className="md:col-span-1">
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-8 md:py-10">
+      <Breadcrumbs
+        items={[
+          { label: "Henkilöt", href: "/persons" },
+          { label: person.fullName },
+        ]}
+      />
+
+      {/* Otsikko: pieni muotokuva + perustiedot */}
+      <header className="mt-5 flex gap-4 sm:gap-6 items-start">
+        <div className="w-24 sm:w-36 shrink-0">
           {portrait ? (
             <PhotoCrop
               src={portrait.src}
@@ -67,12 +103,14 @@ export default async function PersonPage({ params }: PageProps) {
               className="rounded-md border border-[color:var(--border)]"
             />
           ) : (
-            <PhotoPlaceholder label={person.fullName} aspect="portrait" />
+            <PersonPlaceholder
+              name={person.fullName}
+              className="rounded-md border border-[color:var(--border)]"
+            />
           )}
         </div>
-
-        <div className="md:col-span-2">
-          <h1 className="text-3xl font-bold">{person.fullName}</h1>
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-bold">{person.fullName}</h1>
           {person.maidenName && (
             <p className="text-[color:var(--muted)] mt-1">
               {formatMaidenName(person)}
@@ -83,30 +121,28 @@ export default async function PersonPage({ params }: PageProps) {
             {person.occupation ? ` · ${person.occupation}` : ""}
           </p>
 
-          <dl className="grid grid-cols-2 gap-y-2 gap-x-4 mt-6 text-sm">
-            {person.birthDate && (
+          <dl className="grid grid-cols-[auto_1fr] gap-y-1 gap-x-4 mt-3 text-sm">
+            {birthRow && (
               <>
                 <dt className="text-[color:var(--muted)]">Syntynyt</dt>
                 <dd>
-                  {person.birthDate}
+                  {fullDate(person.birthDate)}
+                  {fullDate(person.birthDate) && birthPlace ? " · " : ""}
                   {birthPlace && (
-                    <>
-                      {" · "}
-                      <Link
-                        href={`/places/${birthPlace.id}`}
-                        className="text-[color:var(--accent)] hover:underline"
-                      >
-                        {birthPlace.name}
-                      </Link>
-                    </>
+                    <Link
+                      href={`/places/${birthPlace.id}`}
+                      className="text-[color:var(--accent)] hover:underline"
+                    >
+                      {birthPlace.name}
+                    </Link>
                   )}
                 </dd>
               </>
             )}
-            {person.deathDate && (
+            {deathRow && (
               <>
                 <dt className="text-[color:var(--muted)]">Kuollut</dt>
-                <dd>{person.deathDate}</dd>
+                <dd>{deathRow}</dd>
               </>
             )}
             {branch && (
@@ -117,32 +153,25 @@ export default async function PersonPage({ params }: PageProps) {
             )}
           </dl>
 
-          {person.bio && (
-            <div className="mt-6">
-              <h2 className="text-xl font-semibold mb-2">Elämäntarina</h2>
-              <p className="leading-relaxed whitespace-pre-line">{person.bio}</p>
-            </div>
-          )}
-
           {person.geniUrl && (
-            <div className="mt-6">
-              <a
-                href={person.geniUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-block px-4 py-2 rounded-md bg-[color:var(--accent)] text-white text-sm hover:opacity-90"
-              >
-                Näytä Genissä ↗
-              </a>
-            </div>
+            <a
+              href={person.geniUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block mt-3 text-sm text-[color:var(--accent)] hover:underline"
+            >
+              Näytä Genissä ↗
+            </a>
           )}
         </div>
-      </div>
+      </header>
 
-      {/* Perhesuhteet */}
-      <section className="mt-10">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-          <h2 className="text-xl font-semibold">Perhesuhteet</h2>
+      {/* Perhesuhteet heti otsikon alla */}
+      <section className="mt-8" aria-labelledby="perhesuhteet">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+          <h2 id="perhesuhteet" className="text-xl font-semibold">
+            Perhe
+          </h2>
           <div className="flex gap-4 text-sm">
             <Link
               href={`/tree?root=${person.id}`}
@@ -158,79 +187,36 @@ export default async function PersonPage({ params }: PageProps) {
             </Link>
           </div>
         </div>
-        <div className="grid sm:grid-cols-3 gap-4 text-sm">
-          <RelationBox title="Vanhemmat">
-            {father || mother ? (
-              <ul className="space-y-1">
-                {father && (
-                  <li>
-                    <Link
-                      href={`/persons/${father.id}`}
-                      className="text-[color:var(--accent)] hover:underline"
-                    >
-                      {father.fullName}
-                    </Link>
-                  </li>
-                )}
-                {mother && (
-                  <li>
-                    <Link
-                      href={`/persons/${mother.id}`}
-                      className="text-[color:var(--accent)] hover:underline"
-                    >
-                      {mother.fullName}
-                    </Link>
-                  </li>
-                )}
-              </ul>
-            ) : (
-              <Empty />
+        {hasFamily ? (
+          <div className="grid sm:grid-cols-3 gap-3 text-sm">
+            {parents.length > 0 && (
+              <RelationBox title="Vanhemmat" people={parents} />
             )}
-          </RelationBox>
-
-          <RelationBox title="Puoliso">
-            {spouses.length ? (
-              <ul className="space-y-1">
-                {spouses.map((s) =>
-                  s ? (
-                    <li key={s.id}>
-                      <Link
-                        href={`/persons/${s.id}`}
-                        className="text-[color:var(--accent)] hover:underline"
-                      >
-                        {s.fullName}
-                      </Link>
-                    </li>
-                  ) : null,
-                )}
-              </ul>
-            ) : (
-              <Empty />
+            {spouses.length > 0 && (
+              <RelationBox
+                title={spouses.length > 1 ? "Puolisot" : "Puoliso"}
+                people={spouses}
+              />
             )}
-          </RelationBox>
-
-          <RelationBox title="Lapset">
-            {children.length ? (
-              <ul className="space-y-1">
-                {children.map((c) =>
-                  c ? (
-                    <li key={c.id}>
-                      <Link
-                        href={`/persons/${c.id}`}
-                        className="text-[color:var(--accent)] hover:underline"
-                      >
-                        {c.fullName}
-                      </Link>
-                    </li>
-                  ) : null,
-                )}
-              </ul>
-            ) : (
-              <Empty />
+            {children.length > 0 && (
+              <RelationBox title="Lapset" people={children} />
             )}
-          </RelationBox>
-        </div>
+          </div>
+        ) : (
+          <p className="text-sm italic text-[color:var(--muted)]">
+            Perhesuhteita ei ole vielä lisätty.
+          </p>
+        )}
       </section>
+
+      {person.bio && (
+        <section className="mt-8">
+          <h2 className="text-xl font-semibold mb-2">Elämäntarina</h2>
+          <p className="leading-relaxed whitespace-pre-line max-w-prose">
+            {person.bio}
+          </p>
+        </section>
+      )}
 
       {/* Kuvat */}
       {documents.length > 0 && (
@@ -260,21 +246,31 @@ export default async function PersonPage({ params }: PageProps) {
 
 function RelationBox({
   title,
-  children,
+  people,
 }: {
   title: string;
-  children: React.ReactNode;
+  people: Person[];
 }) {
   return (
     <div className="rounded-md border border-[color:var(--border)] bg-[color:var(--card)] p-4">
       <h3 className="text-xs uppercase tracking-wide text-[color:var(--muted)] mb-2">
         {title}
       </h3>
-      {children}
+      <ul className="space-y-1.5">
+        {people.map((p) => (
+          <li key={p.id}>
+            <Link
+              href={`/persons/${p.id}`}
+              className="text-[color:var(--accent)] hover:underline"
+            >
+              {p.fullName}
+            </Link>
+            <span className="ml-1.5 text-xs text-[color:var(--muted)]">
+              {formatLifeSpan(p)}
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
-}
-
-function Empty() {
-  return <p className="italic text-[color:var(--muted)]">–</p>;
 }

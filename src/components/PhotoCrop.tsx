@@ -30,6 +30,9 @@ export default function PhotoCrop({
     }
   }, [src]);
 
+  // A face crop needs the image size. Until it is known the image stays
+  // invisible, so it never flashes uncropped and then jumps into place.
+  const pending = !!box && !dims;
   let style: CSSProperties;
   if (box && dims) {
     style = cropStyle(box, dims, aspect);
@@ -62,8 +65,14 @@ export default function PhotoCrop({
             h: e.currentTarget.naturalHeight,
           })
         }
-        className="absolute"
-        style={{ maxWidth: "none", left: 0, top: 0, ...style }}
+        className="absolute transition-opacity duration-200"
+        style={{
+          maxWidth: "none",
+          left: 0,
+          top: 0,
+          opacity: pending ? 0 : 1,
+          ...style,
+        }}
       />
     </div>
   );

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Photo } from "@/lib/types";
+import { thumbOf } from "@/lib/photoUrl";
 
 // A scanned document: shown tall and from the top, not cropped square like a
 // snapshot.
@@ -12,7 +13,7 @@ export default function DocumentCard({ photo }: { photo: Photo }) {
       {photo.imageUrl && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={photo.imageUrl}
+          src={thumbOf(photo)}
           alt={photo.title}
           loading="lazy"
           className="aspect-[3/4] w-full object-cover object-top"

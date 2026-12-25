@@ -1,17 +1,26 @@
 import Link from "next/link";
 import type { Photo } from "@/lib/types";
+import { thumbOf } from "@/lib/photoUrl";
 import PhotoPlaceholder from "./PhotoPlaceholder";
 
-export default function PhotoCard({ photo }: { photo: Photo }) {
+// `query` carries the gallery filter along, so the photo page can step to the
+// previous/next photo of the same selection.
+export default function PhotoCard({
+  photo,
+  query = "",
+}: {
+  photo: Photo;
+  query?: string;
+}) {
   return (
     <Link
-      href={`/photos/${photo.id}`}
+      href={`/photos/${photo.id}${query ? `?${query}` : ""}`}
       className="group block rounded-md border border-[color:var(--border)] bg-[color:var(--card)] overflow-hidden hover:shadow-md transition-shadow"
     >
       {photo.imageUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={photo.imageUrl}
+          src={thumbOf(photo)}
           alt={photo.title}
           className="aspect-square w-full object-cover"
         />

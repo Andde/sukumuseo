@@ -158,7 +158,7 @@ export default function UploadForm({
         />
       </label>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4">
         <label className="grid gap-1 text-sm">
           <span className="font-medium">Vuosi</span>
           <input

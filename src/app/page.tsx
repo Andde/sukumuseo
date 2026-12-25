@@ -1,58 +1,75 @@
 import Link from "next/link";
 import {
   getFeaturedPersons,
+  getPersons,
   getPhotos,
   getRecentPhotos,
   getSettings,
 } from "@/lib/data";
+import { formatLifeSpan, formatMaidenName } from "@/lib/format";
 import { coverUrl, portraitMap } from "@/lib/portrait";
 import CoverImage from "@/components/CoverImage";
 import PersonCard from "@/components/PersonCard";
+import PersonSearch from "@/components/PersonSearch";
 import PhotoCard from "@/components/PhotoCard";
-import PhotoPlaceholder from "@/components/PhotoPlaceholder";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const [persons, photos, allPhotos, settings] = await Promise.all([
+  const [persons, everyone, photos, allPhotos, settings] = await Promise.all([
     getFeaturedPersons(4),
+    getPersons(),
     getRecentPhotos(4),
     getPhotos(),
     getSettings(),
   ]);
   const portraits = portraitMap(persons, allPhotos);
   const hero = coverUrl(settings.heroPhotoId, allPhotos);
+  const searchList = everyone.map((p) => ({
+    id: p.id,
+    name: p.fullName,
+    detail: [p.maidenName ? formatMaidenName(p) : "", formatLifeSpan(p)]
+      .filter(Boolean)
+      .join(" · "),
+  }));
 
   return (
     <div>
       {/* Hero */}
       <section className="border-b border-[color:var(--border)] bg-[color:var(--card)]">
-        <div className="mx-auto max-w-6xl px-4 py-12 grid md:grid-cols-2 gap-8 items-center">
-          <div>
-            <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-[color:var(--accent)]">
-              Hirvosen sukumuseo
+        <div
+          className={`mx-auto max-w-6xl px-4 py-10 md:py-14 grid gap-8 items-center ${
+            hero ? "md:grid-cols-2" : ""
+          }`}
+        >
+          <div className={hero ? "" : "max-w-2xl"}>
+            <h1 className="text-3xl md:text-5xl font-bold tracking-tight text-[color:var(--accent)] leading-tight">
+              Suvun tarinat, kasvot ja juuret
             </h1>
             <p className="mt-4 text-lg leading-relaxed">
               Tervetuloa suvun digitaaliseen museoon. Täältä löydät henkilöiden
               tarinat, vanhat valokuvat, paikat ja historian — matkalta 1800-luvun
               Karjalan tiloilta nykypäivään.
             </p>
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="mt-6">
+              <PersonSearch persons={searchList} />
+            </div>
+            <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
               <Link
-                href="/persons"
-                className="px-4 py-2 rounded-md bg-[color:var(--accent)] text-white text-sm hover:opacity-90"
+                href="/tree"
+                className="px-5 py-2.5 rounded-md bg-[color:var(--accent)] text-white hover:opacity-90"
               >
-                Tutki henkilöitä
+                Tutki sukupuuta
               </Link>
               <Link
                 href="/photos"
-                className="px-4 py-2 rounded-md border border-[color:var(--border)] text-sm hover:border-[color:var(--accent)]"
+                className="text-[color:var(--accent)] hover:underline"
               >
                 Katso kuvia
               </Link>
               <Link
                 href="/stories"
-                className="px-4 py-2 rounded-md border border-[color:var(--border)] text-sm hover:border-[color:var(--accent)]"
+                className="text-[color:var(--accent)] hover:underline"
               >
                 Lue historiaa
               </Link>
@@ -60,27 +77,22 @@ export default async function Home() {
                 href="https://www.geni.com/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-4 py-2 rounded-md border border-[color:var(--border)] text-sm hover:border-[color:var(--accent)]"
+                className="text-[color:var(--muted)] hover:underline"
               >
-                Avaa Geni ↗
+                Geni ↗
               </a>
             </div>
           </div>
-          <div>
-            {hero ? (
+          {hero && (
+            <div>
               <CoverImage
                 src={hero}
                 alt="Hirvosen sukumuseo"
                 aspect="aspect-[4/3]"
                 className="rounded-md border border-[color:var(--border)]"
               />
-            ) : (
-              <PhotoPlaceholder
-                label="Historiallinen hero-kuva"
-                aspect="landscape"
-              />
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </section>
 

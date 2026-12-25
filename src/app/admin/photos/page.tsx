@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getPhotos } from "@/lib/data";
 import { isDocument } from "@/lib/photoKind";
+import { thumbOf } from "@/lib/photoUrl";
 import { isFaceTagged } from "@/lib/photoStatus";
 import MarkReviewedButton from "@/components/admin/MarkReviewedButton";
 import type { Photo } from "@/lib/types";
@@ -103,7 +104,7 @@ export default async function AdminPhotosPage({ searchParams }: PageProps) {
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={p.imageUrl}
+                  src={thumbOf(p)}
                   alt={p.title}
                   loading="lazy"
                   className="aspect-square w-full object-cover"

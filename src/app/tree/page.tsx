@@ -13,6 +13,7 @@ import {
 import type { Person } from "@/lib/types";
 import PhotoCrop from "@/components/PhotoCrop";
 import TreeLines from "@/components/TreeLines";
+import TreeRootPicker from "@/components/TreeRootPicker";
 import TreeViewport from "@/components/TreeViewport";
 
 export const dynamic = "force-dynamic";
@@ -54,24 +55,50 @@ export default async function TreePage({ searchParams }: PageProps) {
         sivulle.
       </p>
 
+      {/* Mobile: the form folds away behind a button (pure CSS), so the tree
+          itself is visible without scrolling past the controls. */}
+      <input
+        type="checkbox"
+        id="tree-controls"
+        className="peer sr-only"
+      />
+      <label
+        htmlFor="tree-controls"
+        className="sm:hidden mb-4 flex cursor-pointer items-center justify-between gap-3 rounded-md border border-[color:var(--border)] bg-[color:var(--card)] px-4 py-3 text-sm peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[color:var(--accent)]"
+      >
+        <span className="min-w-0">
+          <span className="block truncate font-medium">
+            {idx.byId.get(rootId ?? "")?.fullName ?? "Sukupuu"}
+          </span>
+          <span className="block text-xs text-[color:var(--muted)]">
+            {mode === "anc" ? "Esivanhemmat" : "Jälkeläiset"}, {depth} sukupolvea
+          </span>
+        </span>
+        <span className="shrink-0 text-[color:var(--accent)]">Muuta ▾</span>
+      </label>
       <form
         method="get"
-        className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] items-end mb-8 p-4 rounded-md border border-[color:var(--border)] bg-[color:var(--card)] text-sm"
+        className="hidden peer-checked:grid sm:grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] items-end mb-8 p-4 rounded-md border border-[color:var(--border)] bg-[color:var(--card)] text-sm"
       >
-        <label className="grid gap-1">
-          <span className="font-medium">Lähtöhenkilö</span>
-          <select name="root" defaultValue={rootId} className={inputCls}>
-            {[...persons]
-              .sort((a, b) => a.fullName.localeCompare(b.fullName, "fi"))
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.fullName}
-                  {p.maidenName ? ` (${formatMaidenName(p)})` : ""},{" "}
-                  {formatLifeSpan(p)}
-                </option>
-              ))}
-          </select>
-        </label>
+        <div className="grid gap-1">
+          <label htmlFor="tree-root" className="font-medium">
+            Lähtöhenkilö
+          </label>
+          {rootId && (
+            <TreeRootPicker
+              initialId={rootId}
+              persons={[...persons]
+                .sort((x, y) => x.fullName.localeCompare(y.fullName, "fi"))
+                .map((p) => ({
+                  id: p.id,
+                  name: p.fullName,
+                  detail: [p.maidenName ? formatMaidenName(p) : "", formatLifeSpan(p)]
+                    .filter(Boolean)
+                    .join(" · "),
+                }))}
+            />
+          )}
+        </div>
         <label className="grid gap-1">
           <span className="font-medium">Näkymä</span>
           <select name="mode" defaultValue={mode} className={inputCls}>
@@ -119,6 +146,11 @@ export default async function TreePage({ searchParams }: PageProps) {
             </ul>
           </div>
         </TreeViewport>
+      )}
+      {rootId && (
+        <p className="sm:hidden -mt-2 text-xs text-[color:var(--muted)]">
+          ↔ Puuta voi vierittää sivusuunnassa.
+        </p>
       )}
     </div>
   );
@@ -176,7 +208,7 @@ function Node({
           <div className="mt-2 text-xs">
             <Link
               href={`/tree?root=${id}&mode=${mode}&depth=${ctx.depth}`}
-              className="text-[color:var(--accent)] hover:underline"
+              className="inline-block px-2 py-1.5 text-[color:var(--accent)] hover:underline"
             >
               {mode === "desc"
                 ? `+ ${next.length} ${next.length === 1 ? "lapsi" : "lasta"} →`
@@ -201,7 +233,7 @@ function Card({
   return (
     <div
       data-card=""
-      className={`w-36 rounded-md border bg-[color:var(--card)] p-2 text-center text-xs ${
+      className={`relative w-36 rounded-md border bg-[color:var(--card)] p-2 text-center text-xs ${
         root ? "border-[color:var(--accent)]" : "border-[color:var(--border)]"
       }`}
     >
@@ -217,7 +249,7 @@ function Card({
       )}
       <Link
         href={`/persons/${person.id}`}
-        className="text-sm font-semibold hover:text-[color:var(--accent)]"
+        className="text-sm font-semibold hover:text-[color:var(--accent)] after:absolute after:inset-0 after:content-['']"
       >
         {person.fullName}
       </Link>
@@ -228,7 +260,7 @@ function Card({
       {!root && (
         <Link
           href={`/tree?root=${person.id}&mode=${ctx.mode}&depth=${ctx.depth}`}
-          className="mt-1 inline-block text-[color:var(--accent)] hover:underline"
+          className="relative z-10 mt-1 inline-block px-2 py-1.5 text-[color:var(--accent)] hover:underline"
         >
           puu tästä
         </Link>

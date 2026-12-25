@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { thumbOf } from "@/lib/photoUrl";
 import {
   getBranches,
   getPersons,
@@ -138,7 +139,7 @@ export default async function AdminPage() {
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={p.imageUrl}
+                      src={thumbOf(p)}
                       alt={p.title}
                       loading="lazy"
                       className="aspect-square w-full object-cover"

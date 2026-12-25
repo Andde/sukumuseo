@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import PersonCard from "@/components/PersonCard";
 import { yearOf } from "@/lib/format";
+import { matchesAll, tokensOf } from "@/lib/search";
 import type { FamilyBranch, Person } from "@/lib/types";
 import type { Portrait } from "@/lib/portrait";
 
@@ -18,11 +19,11 @@ export default function PersonsList({ persons, branches, portraits }: Props) {
   const [branch, setBranch] = useState("");
 
   const filtered = useMemo(() => {
+    const tokens = tokensOf(name);
     return persons.filter((p) => {
-      if (name) {
-        const q = name.toLowerCase();
-        const hay = `${p.fullName} ${p.maidenName ?? ""}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+      if (tokens.length) {
+        const hay = `${p.fullName} ${p.maidenName ?? ""} ${yearOf(p.birthDate) ?? ""}`;
+        if (!matchesAll(hay, tokens)) return false;
       }
       if (year) {
         const y = yearOf(p.birthDate);
