@@ -15,6 +15,7 @@ type PatchBody = Partial<
     | "personIds"
     | "tags"
     | "faces"
+    | "facesReviewed"
     | "imageUrl"
     | "originalImageUrl"
   >

@@ -381,7 +381,7 @@ export default function FaceTagger({
       const res = await fetch(`/api/photos/${photoId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ faces, personIds }),
+        body: JSON.stringify({ faces, personIds, facesReviewed: true }),
       });
       if (!res.ok) throw new Error(await errorText(res, "Kuvan tallennus"));
       setSaved(true);
@@ -582,7 +582,9 @@ export default function FaceTagger({
         {boxes.length === 0 && !detecting && modelStatus !== "loading" && (
           <p className="text-sm text-[color:var(--muted)]">
             Kasvoja ei ole vielä merkitty. Vedä kuvaan laatikko kasvon ympärille
-            tai paina &ldquo;Tunnista kasvot&rdquo;.
+            tai paina &ldquo;Tunnista kasvot&rdquo;. Jos kuvassa ei ole
+            merkittäviä kasvoja, paina vain &ldquo;Tallenna&rdquo;: kuva katsotaan
+            silloin käsitellyksi.
           </p>
         )}
         <ul className="grid gap-3">

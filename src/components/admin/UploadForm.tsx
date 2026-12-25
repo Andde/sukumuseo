@@ -8,11 +8,9 @@ import WebcamCapture from "./WebcamCapture";
 type Option = { id: string; name: string };
 
 export default function UploadForm({
-  persons,
   places,
   mode,
 }: {
-  persons: Option[];
   places: Option[];
   mode: UploadMode;
 }) {
@@ -22,8 +20,6 @@ export default function UploadForm({
   const [description, setDescription] = useState("");
   const [year, setYear] = useState("");
   const [placeId, setPlaceId] = useState("");
-  const [selectedPersons, setSelectedPersons] = useState<Set<string>>(new Set());
-  const [newPersonNames, setNewPersonNames] = useState("");
   const [newPlaceName, setNewPlaceName] = useState("");
   const [tags, setTags] = useState("");
   const [busy, setBusy] = useState(false);
@@ -52,8 +48,6 @@ export default function UploadForm({
       description: description.trim(),
       year: year.trim(),
       placeId,
-      personIds: [...selectedPersons].join(","),
-      newPersonNames: newPersonNames.trim(),
       newPlaceName: newPlaceName.trim(),
       tags: tags.trim(),
     };
@@ -68,15 +62,6 @@ export default function UploadForm({
     } finally {
       setBusy(false);
     }
-  }
-
-  function togglePerson(id: string) {
-    setSelectedPersons((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
   }
 
   return (
@@ -184,41 +169,7 @@ export default function UploadForm({
         </label>
       </div>
 
-      <fieldset className="grid gap-2 text-sm">
-        <legend className="font-medium">Kuvassa esiintyvät henkilöt</legend>
-        <div className="flex flex-wrap gap-2">
-          {persons.map((p) => {
-            const on = selectedPersons.has(p.id);
-            return (
-              <button
-                type="button"
-                key={p.id}
-                onClick={() => togglePerson(p.id)}
-                className={`px-3 py-1 rounded-full border text-sm transition-colors ${
-                  on
-                    ? "border-[color:var(--accent)] bg-[color:var(--accent)] text-white"
-                    : "border-[color:var(--border)] hover:border-[color:var(--accent)]"
-                }`}
-              >
-                {p.name}
-              </button>
-            );
-          })}
-        </div>
-        <input
-          type="text"
-          value={newPersonNames}
-          onChange={(e) => setNewPersonNames(e.target.value)}
-          placeholder="Uudet henkilöt pilkulla erotettuna: Maija Virtanen (o.s. Hirvonen), Pekka Hirvonen"
-          className={inputCls}
-        />
-        <p className="text-xs text-[color:var(--muted)]">
-          Uusi nimi luo henkilön, jos samannimistä ei vielä ole. Omaa sukua voi
-          merkitä sulkeisiin: Maija Virtanen (o.s. Hirvonen). Jos kirjoitat
-          uuden paikan, se ohittaa listasta valitun. Kasvojen tarkka merkintä
-          tehdään latauksen jälkeen.
-        </p>
-      </fieldset>
+
 
       <label className="grid gap-1 text-sm">
         <span className="font-medium">Aiheet (pilkulla erotettuna)</span>

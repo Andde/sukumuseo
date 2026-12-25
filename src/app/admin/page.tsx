@@ -7,6 +7,7 @@ import {
   getSettings,
   getStories,
 } from "@/lib/data";
+import { isFaceTagged } from "@/lib/photoStatus";
 import AdminTile from "@/components/admin/AdminTile";
 import HeroPicker from "@/components/admin/HeroPicker";
 
@@ -26,7 +27,7 @@ export default async function AdminPage() {
   const claude = Boolean(process.env.ANTHROPIC_API_KEY);
 
   const withImage = photos.filter((p) => !!p.imageUrl);
-  const untagged = withImage.filter((p) => !p.faces?.length);
+  const untagged = withImage.filter((p) => !isFaceTagged(p));
   const unenhanced = withImage.filter((p) => !p.originalImageUrl);
   const queue = [...untagged]
     .sort((a, b) => (b.uploadedAt ?? "").localeCompare(a.uploadedAt ?? ""))

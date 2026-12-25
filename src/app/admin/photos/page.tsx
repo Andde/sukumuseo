@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { getPhotos } from "@/lib/data";
+import { isFaceTagged } from "@/lib/photoStatus";
+import MarkReviewedButton from "@/components/admin/MarkReviewedButton";
 import type { Photo } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +17,7 @@ type Filter = (typeof FILTERS)[number]["key"];
 
 const match: Record<Filter, (p: Photo) => boolean> = {
   all: () => true,
-  untagged: (p) => !p.faces?.length,
+  untagged: (p) => !isFaceTagged(p),
   unenhanced: (p) => !p.originalImageUrl,
   enhanced: (p) => !!p.originalImageUrl,
 };
@@ -31,6 +33,10 @@ export default async function AdminPhotosPage({ searchParams }: PageProps) {
   const photos = all
     .filter(match[filter])
     .sort((a, b) => (b.uploadedAt ?? "").localeCompare(a.uploadedAt ?? ""));
+
+  const withPeopleOnly = all.filter(
+    (p) => !isFaceTagged(p) && !!p.personIds?.length,
+  ).length;
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10">
@@ -78,6 +84,10 @@ export default async function AdminPhotosPage({ searchParams }: PageProps) {
         })}
       </nav>
 
+      {filter === "untagged" && withPeopleOnly > 0 && (
+        <MarkReviewedButton count={withPeopleOnly} />
+      )}
+
       {photos.length === 0 ? (
         <p className="mt-6 text-[color:var(--muted)]">Ei kuvia tässä näkymässä.</p>
       ) : (
@@ -98,9 +108,16 @@ export default async function AdminPhotosPage({ searchParams }: PageProps) {
                 <div className="p-2 text-xs grid gap-1">
                   <div className="font-medium truncate">{p.title}</div>
                   <div className="flex flex-wrap gap-1">
-                    <Chip ok={!!p.faces?.length}>
-                      {p.faces?.length ? `${p.faces.length} kasvoa` : "ei kasvoja"}
+                    <Chip ok={isFaceTagged(p)}>
+                      {p.faces?.length
+                        ? `${p.faces.length} kasvoa`
+                        : p.facesReviewed
+                          ? "käsitelty"
+                          : "merkitsemättä"}
                     </Chip>
+                    {!!p.personIds?.length && (
+                      <Chip ok>{p.personIds.length} henkilöä</Chip>
+                    )}
                     {p.originalImageUrl && <Chip ok>parannettu</Chip>}
                   </div>
                 </div>

@@ -55,6 +55,9 @@ export type Photo = {
   personIds?: string[];
   tags?: string[];
   faces?: FaceBox[];
+  // Set when the photo has been through the face tagger and saved, even if no
+  // faces were marked.
+  facesReviewed?: boolean;
 };
 
 export type Place = {

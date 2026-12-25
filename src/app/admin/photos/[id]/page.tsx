@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPhotoById, getPhotos, getPersons, getPlaces } from "@/lib/data";
 import { formatLifeSpan, formatMaidenName } from "@/lib/format";
+import { isFaceTagged } from "@/lib/photoStatus";
 import { portraitMap } from "@/lib/portrait";
 import FaceTagger from "@/components/admin/FaceTagger";
 import PhotoEnhancer from "@/components/admin/PhotoEnhancer";
@@ -46,7 +47,7 @@ export default async function AdminPhotoPage({ params }: PageProps) {
   });
 
   const nextPhoto = photos
-    .filter((p) => p.id !== photo.id && !!p.imageUrl && !p.faces?.length)
+    .filter((p) => p.id !== photo.id && !!p.imageUrl && !isFaceTagged(p))
     .sort((a, b) => (b.uploadedAt ?? "").localeCompare(a.uploadedAt ?? ""))[0];
 
   return (

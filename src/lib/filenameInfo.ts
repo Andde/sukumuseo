@@ -105,16 +105,24 @@ export function makeFilenameParser(vocab: Vocabulary) {
 
     // Pieces: names are separated by commas, "ja", "&", "+" or digits.
     const text = base.replace(/[_\-–—.]+/g, " ");
-    const pieces: Word[][] = text
-      .split(/[,;()[\]&+]|\d+|\s(?:ja|and|sekä|och)\s/i)
-      .map((chunk) =>
-        chunk
+    // Digits and brackets start a new *segment*; commas, "ja" and "&" only
+    // separate names inside a segment. A first name takes a surname from the
+    // same segment only ("Anders ja Eva Hirvonen", not "Häät 1960 Hirvonen").
+    const pieces: Word[][] = [];
+    const segOf: number[] = [];
+    text.split(/\d+|[()[\]]/).forEach((segment, seg) => {
+      for (const chunk of segment.split(/[,;&+]|\s(?:ja|and|sekä|och)\s/i)) {
+        const words = chunk
           .split(/\s+/)
           .filter(Boolean)
           .map((raw) => ({ raw, n: norm(raw) }))
-          .filter((w) => w.n),
-      )
-      .filter((p) => p.length);
+          .filter((w) => w.n);
+        if (words.length) {
+          pieces.push(words);
+          segOf.push(seg);
+        }
+      }
+    });
     const used = pieces.map((p) => p.map(() => false));
 
     const people: FilenameInfo["people"] = [];
@@ -141,30 +149,7 @@ export function makeFilenameParser(vocab: Vocabulary) {
       }
     });
 
-    // 2. "Anders ja Eva Hirvonen": a lone first name takes the surname of the
-    // next piece.
-    pieces.forEach((words, i) => {
-      if (words.length !== 1 || used[i][0]) return;
-      const w = words[0];
-      for (let j = i + 1; j < Math.min(pieces.length, i + 4); j++) {
-        // The surname may be followed by other words ("Eva Hirvonen Virsto").
-        for (const cand of pieces[j]) {
-          const ids = personIdx.get(`${w.n} ${cand.n}`);
-          if (ids) {
-            people.push({ text: `${w.raw} ${cand.raw}`, candidateIds: [...ids] });
-            used[i][0] = true;
-            return;
-          }
-          if (isCapitalized(w.raw) && isCapitalized(cand.raw) && surnames.has(cand.n)) {
-            newPeople.push({ name: `${w.raw} ${cand.raw}`, likely: true });
-            used[i][0] = true;
-            return;
-          }
-        }
-      }
-    });
-
-    // 3. Known places.
+    // 2. Known places.
     let placeId: string | undefined;
     pieces.forEach((words, i) => {
       for (let pos = 0; pos < words.length; pos++) {
@@ -182,7 +167,7 @@ export function makeFilenameParser(vocab: Vocabulary) {
       }
     });
 
-    // 4. Topics that are already in use elsewhere.
+    // 3. Topics that are already in use elsewhere.
     const tags: string[] = [];
     pieces.forEach((words, i) =>
       words.forEach((w, k) => {
@@ -193,6 +178,30 @@ export function makeFilenameParser(vocab: Vocabulary) {
         }
       }),
     );
+
+    // 4. "Anders ja Eva Hirvonen": a lone first name takes the surname of the
+    // next piece.
+    pieces.forEach((words, i) => {
+      if (words.length !== 1 || used[i][0]) return;
+      const w = words[0];
+      for (let j = i + 1; j < Math.min(pieces.length, i + 4); j++) {
+        if (segOf[j] !== segOf[i]) break;
+        // The surname may be followed by other words ("Eva Hirvonen Virsto").
+        for (const cand of pieces[j]) {
+          const ids = personIdx.get(`${w.n} ${cand.n}`);
+          if (ids) {
+            people.push({ text: `${w.raw} ${cand.raw}`, candidateIds: [...ids] });
+            used[i][0] = true;
+            return;
+          }
+          if (isCapitalized(w.raw) && isCapitalized(cand.raw) && surnames.has(cand.n)) {
+            newPeople.push({ name: `${w.raw} ${cand.raw}`, likely: true });
+            used[i][0] = true;
+            return;
+          }
+        }
+      }
+    });
 
     // 5. What is left: capitalised runs are probably new people, lone
     // capitalised words probably a place.
