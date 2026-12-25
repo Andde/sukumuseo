@@ -37,60 +37,31 @@ body {
   font-family: Georgia, "Times New Roman", serif;
 }
 
-/* Family tree (/tree): nested lists with connector lines. */
+/* Family tree (/tree): nested lists; connector lines are an SVG overlay
+   measured in TreeLines.tsx. */
 .tree {
   --tree-line: color-mix(in srgb, var(--muted) 55%, transparent);
 }
 .tree ul {
   display: flex;
   justify-content: center;
-  padding-top: 20px;
-  position: relative;
+  padding-top: 44px;
+}
+.tree > ul {
+  padding-top: 0;
 }
 .tree li {
   list-style: none;
   text-align: center;
-  position: relative;
-  padding: 20px 8px 0;
+  padding: 0 8px;
 }
-.tree li::before,
-.tree li::after {
-  content: "";
+.tree-lines {
   position: absolute;
   top: 0;
-  right: 50%;
-  width: 50%;
-  height: 20px;
-  border-top: 1px solid var(--tree-line);
-}
-.tree li::after {
-  right: auto;
-  left: 50%;
-  border-left: 1px solid var(--tree-line);
-}
-.tree li:only-child::before,
-.tree li:only-child::after {
-  display: none;
-}
-.tree li:only-child {
-  padding-top: 0;
-}
-.tree li:first-child::before,
-.tree li:last-child::after {
-  border: 0 none;
-}
-.tree li:last-child::before {
-  border-right: 1px solid var(--tree-line);
-  border-radius: 0 5px 0 0;
-}
-.tree li:first-child::after {
-  border-radius: 5px 0 0 0;
-}
-.tree ul ul::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 50%;
-  height: 20px;
-  border-left: 1px solid var(--tree-line);
+  left: 0;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--tree-line);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
 }

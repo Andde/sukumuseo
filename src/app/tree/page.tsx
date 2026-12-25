@@ -12,6 +12,7 @@ import {
 } from "@/lib/tree";
 import type { Person } from "@/lib/types";
 import PhotoCrop from "@/components/PhotoCrop";
+import TreeLines from "@/components/TreeLines";
 import TreeViewport from "@/components/TreeViewport";
 
 export const dynamic = "force-dynamic";
@@ -100,7 +101,8 @@ export default async function TreePage({ searchParams }: PageProps) {
         <p className="text-[color:var(--muted)] italic">Ei vielä henkilöitä.</p>
       ) : (
         <TreeViewport>
-          <div className="tree w-max min-w-full flex justify-center">
+          <div className="tree relative w-max min-w-full flex justify-center">
+            <TreeLines />
             <ul>
               <Node
                 id={rootId}
@@ -145,12 +147,18 @@ function Node({
   const partners = mode === "desc" ? partnersOf(idx, id) : [];
 
   return (
-    <li>
-      <div className="flex items-center justify-center gap-2">
+    <li data-node="">
+      <div data-row="" className="flex items-center justify-center gap-2">
         <Card person={person} ctx={ctx} root={id === ctx.rootId} />
-        {partners.map((s) => (
+        {partners.map((s, i) => (
           <div key={s.id} className="flex items-center gap-2">
-            <span className="text-[color:var(--muted)]" title="Puoliso">
+            <span
+              className="w-4 text-center text-[color:var(--muted)]"
+              title="Puoliso"
+              // With exactly one partner the children hang from the marriage
+              // mark; with several, from the person's own card.
+              data-junction={i === 0 && partners.length === 1 ? "" : undefined}
+            >
               ⚭
             </span>
             <Card person={s} ctx={ctx} />
@@ -192,6 +200,7 @@ function Card({
   const portrait = ctx.portraits[person.id];
   return (
     <div
+      data-card=""
       className={`w-36 rounded-md border bg-[color:var(--card)] p-2 text-center text-xs ${
         root ? "border-[color:var(--accent)]" : "border-[color:var(--border)]"
       }`}
