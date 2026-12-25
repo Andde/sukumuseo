@@ -70,6 +70,7 @@ export default async function AdminPhotoPage({ params }: PageProps) {
           imageUrl={photo.imageUrl}
           initialFaces={photo.faces ?? []}
           persons={knownPersons}
+          initialPersonIds={photo.personIds ?? []}
           nextPhotoId={nextPhoto?.id}
         />
       </div>

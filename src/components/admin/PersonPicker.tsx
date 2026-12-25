@@ -29,6 +29,7 @@ export default function PersonPicker({
   suggestedId,
   suggestedNote,
   recentIds,
+  hintIds = [],
   onPick,
   onCreate,
 }: {
@@ -36,6 +37,9 @@ export default function PersonPicker({
   suggestedId?: string;
   suggestedNote?: string;
   recentIds: string[];
+  // People already listed on the photo (e.g. chosen at upload) but not yet
+  // matched to a face: offered right after the model's suggestion.
+  hintIds?: string[];
   onPick: (personId: string) => void;
   onCreate: (name: string) => Promise<void>;
 }) {
@@ -65,13 +69,14 @@ export default function PersonPicker({
       out.push({ person: p, tag });
     };
     push(suggestedId ? byId.get(suggestedId) : undefined, suggestedNote ?? "ehdotus");
+    for (const id of hintIds) push(byId.get(id), "kuvan henkilö");
     // Only surface recents when not searching, so typing isn't crowded.
     if (!tokens.length) for (const id of recentIds) push(byId.get(id), "äsken käytetty");
     [...persons]
       .sort((a, b) => a.name.localeCompare(b.name, "fi"))
       .forEach((p) => push(p));
     return out;
-  }, [persons, query, suggestedId, suggestedNote, recentIds]);
+  }, [persons, query, suggestedId, suggestedNote, recentIds, hintIds]);
 
   const shown = rows.slice(0, MAX_ROWS);
   const trimmed = query.trim();

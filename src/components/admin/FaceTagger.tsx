@@ -32,12 +32,16 @@ export default function FaceTagger({
   imageUrl,
   initialFaces,
   persons: initialPersons,
+  initialPersonIds,
   nextPhotoId,
 }: {
   photoId: string;
   imageUrl: string;
   initialFaces: FaceBox[];
   persons: Person[];
+  // Everyone listed on the photo (chosen at upload or earlier), with or
+  // without a face box.
+  initialPersonIds: string[];
   // Next photo that still has no tagged faces, for "save and next".
   nextPhotoId?: string;
 }) {
@@ -67,6 +71,13 @@ export default function FaceTagger({
 
   const [persons, setPersons] = useState(initialPersons);
   const [activeKey, setActiveKey] = useState<string | null>(null);
+  // People who are in the photo but have no face box (back turned, cropped,
+  // or simply listed at upload). They are kept on save, not overwritten.
+  const [extraIds, setExtraIds] = useState<string[]>(() => {
+    const tagged = new Set(initialFaces.map((f) => f.personId).filter(Boolean));
+    return initialPersonIds.filter((id) => !tagged.has(id));
+  });
+  const [addingExtra, setAddingExtra] = useState(false);
   // Only rendered inside the picker, which exists client-side only, so
   // reading sessionStorage here cannot cause a hydration mismatch.
   const [recentIds, setRecentIds] = useState<string[]>(() => {
@@ -250,7 +261,7 @@ export default function FaceTagger({
 
   // Quick-create a person from the picker's search text ("Maija Virtanen"),
   // then tag the active face with them.
-  async function createPerson(key: string, text: string) {
+  async function createPersonRecord(text: string): Promise<string> {
     const parts = text.split(/\s+/).filter(Boolean);
     const lastName = parts.length > 1 ? parts.pop()! : "";
     const firstName = parts.join(" ");
@@ -267,7 +278,22 @@ export default function FaceTagger({
       ...prev,
       { id: person.id, name: person.fullName, detail: "uusi", faceDescriptors: [] },
     ]);
-    assignPerson(key, person.id);
+    return person.id;
+  }
+
+  async function createPerson(key: string, text: string) {
+    assignPerson(key, await createPersonRecord(text));
+  }
+
+  function addExtra(id: string) {
+    setExtraIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    setAddingExtra(false);
+    setSaved(false);
+  }
+
+  function removeExtra(id: string) {
+    setExtraIds((prev) => prev.filter((x) => x !== id));
+    setSaved(false);
   }
 
   function relPoint(e: React.PointerEvent<HTMLDivElement>) {
@@ -346,7 +372,10 @@ export default function FaceTagger({
         confidence: b.confidence,
       }));
       const personIds = Array.from(
-        new Set(boxes.map((b) => b.personId).filter((v): v is string => !!v)),
+        new Set([
+          ...boxes.map((b) => b.personId).filter((v): v is string => !!v),
+          ...extraIds,
+        ]),
       );
 
       const res = await fetch(`/api/photos/${photoId}`, {
@@ -370,6 +399,8 @@ export default function FaceTagger({
     }
   }
 
+  const taggedIds = new Set(boxes.map((b) => b.personId).filter(Boolean));
+  const shownExtras = extraIds.filter((id) => !taggedIds.has(id) && personById.has(id));
   const openCount = boxes.filter((b) => !b.personId).length;
   const suggestionCount = boxes.filter((b) => !b.personId && b.suggestedPersonId).length;
 
@@ -634,6 +665,7 @@ export default function FaceTagger({
                         : "ehdotus"
                     }
                     recentIds={recentIds}
+                    hintIds={shownExtras}
                     onPick={(id) => assignPerson(b._key, id)}
                     onCreate={(text) => createPerson(b._key, text)}
                   />
@@ -651,6 +683,63 @@ export default function FaceTagger({
             );
           })}
         </ul>
+
+        <section className="grid gap-2 rounded-md border border-dashed border-[color:var(--border)] p-3 text-sm">
+          <h3 className="font-medium">Muut kuvassa olevat</h3>
+          <p className="text-xs text-[color:var(--muted)]">
+            Henkilöt, joiden kasvoja ei näy tai ei voi merkitä. He kuuluvat
+            kuvaan ja näkyvät heidän sivullaan. Kasvoon merkityt lisätään
+            automaattisesti.
+          </p>
+          {shownExtras.length > 0 && (
+            <ul className="flex flex-wrap gap-1.5">
+              {shownExtras.map((id) => (
+                <li
+                  key={id}
+                  className="inline-flex items-center gap-1 rounded-full border border-[color:var(--border)] px-2 py-0.5 text-xs"
+                >
+                  {personById.get(id)?.name}
+                  <button
+                    type="button"
+                    onClick={() => removeExtra(id)}
+                    aria-label={`Poista ${personById.get(id)?.name}`}
+                    className="text-red-600 hover:underline"
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {addingExtra ? (
+            <div className="grid gap-1">
+              <PersonPicker
+                persons={persons.filter((p) => !taggedIds.has(p.id) && !extraIds.includes(p.id))}
+                recentIds={recentIds}
+                onPick={addExtra}
+                onCreate={async (text) => addExtra(await createPersonRecord(text))}
+              />
+              <button
+                type="button"
+                onClick={() => setAddingExtra(false)}
+                className="justify-self-start text-xs text-[color:var(--muted)] hover:underline"
+              >
+                peruuta
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setActiveKey(null);
+                setAddingExtra(true);
+              }}
+              className="justify-self-start text-xs text-[color:var(--accent)] hover:underline"
+            >
+              + Lisää henkilö kuvaan
+            </button>
+          )}
+        </section>
       </aside>
     </div>
   );
