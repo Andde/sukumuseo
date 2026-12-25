@@ -147,6 +147,7 @@ export default function FamilyImport({
           );
           form.set("personIds", data.items.map((i) => i.id).join(","));
           form.set("tags", "lähdeasiakirja");
+          form.set("kind", "document");
           const up = await fetch("/api/upload", { method: "POST", body: form });
           if (!up.ok) throw new Error(await errorText(up, "Lehden kuvan tallennus"));
           out.sourceSaved = true;

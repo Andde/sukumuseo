@@ -33,6 +33,8 @@ export type FilenameInfo = {
   placeId?: string;
   newPlaceSuggestions: string[];
   tags: string[];
+  // The name suggests a document (family sheet, letter, ...), not a snapshot.
+  document: boolean;
 };
 
 type Word = { raw: string; n: string };
@@ -49,6 +51,12 @@ export const norm = (s: string): string =>
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
+
+// Stems of words that mark a document rather than a snapshot.
+const DOCUMENT_STEMS = [
+  "perhekunta", "kirje", "lehtileike", "asiakirja", "poytakirja",
+  "rippikirja", "testamentti", "todistus", "muistiinpano", "kuolinilmoitus",
+];
 
 const isCapitalized = (w: string) => /^\p{Lu}/u.test(w);
 const YEAR = /(?<!\d)(1[6-9]\d{2}|20[0-2]\d)(?!\d)/;
@@ -231,6 +239,7 @@ export function makeFilenameParser(vocab: Vocabulary) {
       placeId,
       newPlaceSuggestions: newPlaceSuggestions.slice(0, 3),
       tags,
+      document: DOCUMENT_STEMS.some((s) => norm(base).includes(s)),
     };
   };
 }

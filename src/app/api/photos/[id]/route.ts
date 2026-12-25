@@ -19,7 +19,7 @@ type PatchBody = Partial<
     | "imageUrl"
     | "originalImageUrl"
   >
->;
+> & { kind?: "document" | "" };
 
 export async function PATCH(
   req: NextRequest,
@@ -68,7 +68,9 @@ async function patchPhoto(req: NextRequest, id: string) {
   }
 
   const current = photos[idx];
-  const next: Photo = { ...current, ...patch };
+  const { kind: _kind, ...rest } = patch;
+  void _kind;
+  const next: Photo = { ...current, ...rest };
 
   if (patch.title !== undefined) next.title = String(patch.title).trim();
   if (patch.description !== undefined) {
@@ -78,6 +80,10 @@ async function patchPhoto(req: NextRequest, id: string) {
   if (patch.placeId !== undefined) next.placeId = patch.placeId || undefined;
   // "" clears the link to the original (used when reverting an enhancement).
   if (patch.originalImageUrl === "") next.originalImageUrl = undefined;
+  // "" turns a document back into an ordinary photo.
+  if (patch.kind !== undefined) {
+    next.kind = patch.kind === "document" ? "document" : undefined;
+  }
   if (patch.faces) next.faces = patch.faces.map(normalizeFace);
   if (patch.personIds !== undefined) {
     next.personIds = patch.personIds.length ? patch.personIds : undefined;

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import ImageCropModal from "@/components/admin/ImageCropModal";
 import PersonPicker from "@/components/admin/PersonPicker";
 import { makeFilenameParser, type PersonLite } from "@/lib/filenameInfo";
 import { registerPhoto, stagePhotoFile, type UploadMode } from "@/lib/uploadClient";
@@ -20,6 +21,7 @@ type Row = {
   placeOpen: boolean;
   placeSuggestions: string[];
   tags: string;
+  isDoc: boolean;
   // People who are certainly the ones named in the file name.
   picked: string[];
   // Namesakes: the file name matches several people, the user chooses.
@@ -53,6 +55,7 @@ export default function BulkUploadForm({
   const [running, setRunning] = useState(false);
   const [lastPhotoId, setLastPhotoId] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [cropKey, setCropKey] = useState<string | null>(null);
   const stopRef = useRef(false);
   const rowsRef = useRef<Row[]>([]);
   useEffect(() => {
@@ -114,6 +117,7 @@ export default function BulkUploadForm({
           placeOpen: false,
           placeSuggestions: info.newPlaceSuggestions,
           tags: info.tags.join(", "),
+          isDoc: info.document,
           picked,
           choices,
           newNames: info.newPeople.map((n) => ({ name: n.name, on: n.likely })),
@@ -129,6 +133,18 @@ export default function BulkUploadForm({
       prev.map((r) =>
         r.key === key ? { ...r, ...(typeof change === "function" ? change(r) : change) } : r,
       ),
+    );
+  }
+
+  // A cropped copy replaces the original file of the row; the file name stays
+  // the same so what was read from it is not lost.
+  function replaceFile(key: string, file: File) {
+    setRows((prev) =>
+      prev.map((r) => {
+        if (r.key !== key) return r;
+        URL.revokeObjectURL(r.previewUrl);
+        return { ...r, file, previewUrl: URL.createObjectURL(file) };
+      }),
     );
   }
 
@@ -166,6 +182,7 @@ export default function BulkUploadForm({
         .map((n) => n.name.trim().replace(/,/g, " "))
         .join(","),
       tags: [...new Set(tagList)].join(","),
+      kind: r.isDoc ? "document" : "",
     };
   }
 
@@ -287,6 +304,23 @@ export default function BulkUploadForm({
               Yhteiset asetukset (oletuspaikka, aiheet kaikille)
             </summary>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="sm:col-span-2 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setRows((prev) =>
+                      prev.map((r) => (r.status === "done" ? r : { ...r, isDoc: true })),
+                    )
+                  }
+                  className="rounded-md border border-[color:var(--border)] px-3 py-1.5 hover:border-[color:var(--accent)]"
+                >
+                  Merkitse kaikki asiakirjoiksi
+                </button>
+                <span className="text-xs text-[color:var(--muted)]">
+                  Asiakirjat (perhekuntalehti, kirje, lehtileike) näytetään
+                  Historia-sivulla, ei kuvagalleriassa.
+                </span>
+              </div>
               <label className="grid gap-1">
                 <span>Oletuspaikka, kun nimi ei kerro paikkaa</span>
                 <select
@@ -326,9 +360,21 @@ export default function BulkUploadForm({
                 disabled={running}
                 onPatch={(change) => patch(r.key, change)}
                 onRemove={() => removeRow(r.key)}
+                onCrop={() => setCropKey(r.key)}
               />
             ))}
           </ul>
+
+          {cropKey && rows.find((r) => r.key === cropKey) && (
+            <ImageCropModal
+              file={rows.find((r) => r.key === cropKey)!.file}
+              onCancel={() => setCropKey(null)}
+              onApply={(file) => {
+                replaceFile(cropKey, file);
+                setCropKey(null);
+              }}
+            />
+          )}
 
           <div className="sticky bottom-0 -mx-4 grid gap-2 border-t border-[color:var(--border)] bg-[color:var(--background)] px-4 py-3">
             {(running || done > 0) && (
@@ -427,6 +473,7 @@ function RowCard({
   disabled,
   onPatch,
   onRemove,
+  onCrop,
 }: {
   row: Row;
   places: Option[];
@@ -435,6 +482,7 @@ function RowCard({
   disabled: boolean;
   onPatch: (change: Partial<Row> | ((r: Row) => Partial<Row>)) => void;
   onRemove: () => void;
+  onCrop: () => void;
 }) {
   const locked = disabled || r.status === "uploading" || r.status === "done";
   const needsChoice = r.choices.some((c) => !c.chosen) && r.status !== "done";
@@ -451,13 +499,24 @@ function RowCard({
     <li
       className={`rounded-md border ${tone} bg-[color:var(--card)] p-2 grid grid-cols-[64px_minmax(0,1fr)] gap-3`}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={r.previewUrl}
-        alt=""
-        title={r.file.name}
-        className="aspect-square w-16 rounded object-cover"
-      />
+      <div className="grid content-start gap-1">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={r.previewUrl}
+          alt=""
+          title={r.file.name}
+          className="aspect-square w-16 rounded object-cover"
+        />
+        {!locked && (
+          <button
+            type="button"
+            onClick={onCrop}
+            className="text-xs text-[color:var(--accent)] hover:underline"
+          >
+            ✂ Rajaa
+          </button>
+        )}
+      </div>
 
       <div className="grid gap-1.5 text-sm min-w-0">
         <div className="flex gap-2">
@@ -638,6 +697,15 @@ function RowCard({
             aria-label="Aiheet"
             className={`${inputCls} w-36`}
           />
+          <label className="flex items-center gap-1 text-xs">
+            <input
+              type="checkbox"
+              checked={r.isDoc}
+              disabled={locked}
+              onChange={(e) => onPatch({ isDoc: e.target.checked })}
+            />
+            asiakirja
+          </label>
           {!locked && !r.placeOpen && !r.newPlace && (
             <button
               type="button"

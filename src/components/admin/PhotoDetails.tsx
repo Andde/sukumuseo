@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { DOCUMENT_TAG, isDocument } from "@/lib/photoKind";
 import type { Photo } from "@/lib/types";
 
 type Option = { id: string; name: string };
@@ -21,6 +22,7 @@ export default function PhotoDetails({
   const [year, setYear] = useState(photo.year?.toString() ?? "");
   const [placeId, setPlaceId] = useState(photo.placeId ?? "");
   const [tags, setTags] = useState((photo.tags ?? []).join(", "));
+  const [doc, setDoc] = useState(isDocument(photo));
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,10 +41,14 @@ export default function PhotoDetails({
           description,
           year: year.trim() ? Number(year) : null,
           placeId,
+          kind: doc ? "document" : "",
           tags: tags
             .split(",")
             .map((t) => t.trim())
-            .filter(Boolean),
+            .filter(Boolean)
+            // Old family sheets were marked with this tag; the toggle below
+            // is the one source of truth now.
+            .filter((t) => doc || t !== DOCUMENT_TAG),
         }),
       });
       if (!res.ok) {
@@ -147,6 +153,25 @@ export default function PhotoDetails({
           placeholder="häät, kesä, mökki"
           className={inputCls}
         />
+      </label>
+
+      <label className="flex items-start gap-2">
+        <input
+          type="checkbox"
+          checked={doc}
+          onChange={(e) => {
+            setDoc(e.target.checked);
+            touch();
+          }}
+          className="mt-1"
+        />
+        <span>
+          <span className="font-medium">Asiakirja</span>
+          <span className="block text-xs text-[color:var(--muted)]">
+            Perhekuntalehti, kirje, lehtileike tms. Näytetään Historia-sivulla
+            eikä kuvagalleriassa.
+          </span>
+        </span>
       </label>
 
       <div className="flex items-center gap-3">

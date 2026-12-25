@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getPhotos } from "@/lib/data";
+import { isDocument } from "@/lib/photoKind";
 import { isFaceTagged } from "@/lib/photoStatus";
 import MarkReviewedButton from "@/components/admin/MarkReviewedButton";
 import type { Photo } from "@/lib/types";
@@ -12,6 +13,7 @@ const FILTERS = [
   { key: "untagged", label: "Kasvot merkitsemättä" },
   { key: "unenhanced", label: "Parantamatta" },
   { key: "enhanced", label: "Parannetut" },
+  { key: "documents", label: "Asiakirjat" },
 ] as const;
 type Filter = (typeof FILTERS)[number]["key"];
 
@@ -20,6 +22,7 @@ const match: Record<Filter, (p: Photo) => boolean> = {
   untagged: (p) => !isFaceTagged(p),
   unenhanced: (p) => !p.originalImageUrl,
   enhanced: (p) => !!p.originalImageUrl,
+  documents: (p) => isDocument(p),
 };
 
 type PageProps = { searchParams: Promise<{ filter?: string }> };
@@ -108,6 +111,7 @@ export default async function AdminPhotosPage({ searchParams }: PageProps) {
                 <div className="p-2 text-xs grid gap-1">
                   <div className="font-medium truncate">{p.title}</div>
                   <div className="flex flex-wrap gap-1">
+                    {!isDocument(p) && (
                     <Chip ok={isFaceTagged(p)}>
                       {p.faces?.length
                         ? `${p.faces.length} kasvoa`
@@ -115,9 +119,11 @@ export default async function AdminPhotosPage({ searchParams }: PageProps) {
                           ? "käsitelty"
                           : "merkitsemättä"}
                     </Chip>
+                    )}
                     {!!p.personIds?.length && (
                       <Chip ok>{p.personIds.length} henkilöä</Chip>
                     )}
+                    {isDocument(p) && <Chip ok>asiakirja</Chip>}
                     {p.originalImageUrl && <Chip ok>parannettu</Chip>}
                   </div>
                 </div>

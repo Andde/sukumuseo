@@ -58,6 +58,9 @@ export type Photo = {
   // Set when the photo has been through the face tagger and saved, even if no
   // faces were marked.
   facesReviewed?: boolean;
+  // "document": a family sheet, letter or clipping. Shown on the History page
+  // instead of the photo gallery. Absent for ordinary photos.
+  kind?: "document";
 };
 
 export type Place = {

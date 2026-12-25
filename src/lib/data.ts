@@ -6,6 +6,7 @@ import type {
   FamilyBranch,
   SiteSettings,
 } from "@/lib/types";
+import { isDocument } from "@/lib/photoKind";
 import {
   readBranches,
   readPersons,
@@ -36,12 +37,33 @@ export async function getPhotoById(id: string): Promise<Photo | undefined> {
   return (await readPhotos()).find((p) => p.id === id);
 }
 
+// Photos for the public gallery: documents are left out.
+export async function getGalleryPhotos(): Promise<Photo[]> {
+  return (await readPhotos()).filter((p) => !isDocument(p));
+}
+
+export async function getDocuments(): Promise<Photo[]> {
+  return (await readPhotos()).filter((p) => isDocument(p) && !!p.imageUrl);
+}
+
 export async function getPhotosByPerson(personId: string): Promise<Photo[]> {
-  return (await readPhotos()).filter((p) => p.personIds?.includes(personId));
+  return (await readPhotos()).filter(
+    (p) => !isDocument(p) && p.personIds?.includes(personId),
+  );
+}
+
+export async function getDocumentsByPerson(personId: string): Promise<Photo[]> {
+  return (await getDocuments()).filter((p) => p.personIds?.includes(personId));
 }
 
 export async function getPhotosByPlace(placeId: string): Promise<Photo[]> {
-  return (await readPhotos()).filter((p) => p.placeId === placeId);
+  return (await readPhotos()).filter(
+    (p) => !isDocument(p) && p.placeId === placeId,
+  );
+}
+
+export async function getDocumentsByPlace(placeId: string): Promise<Photo[]> {
+  return (await getDocuments()).filter((p) => p.placeId === placeId);
 }
 
 export async function getPlaces(): Promise<Place[]> {
@@ -75,7 +97,8 @@ export async function getPersonsByBranch(branchId: string): Promise<Person[]> {
 }
 
 export async function getRecentPhotos(limit = 4): Promise<Photo[]> {
-  return [...(await readPhotos())]
+  return (await readPhotos())
+    .filter((p) => !isDocument(p))
     .sort((a, b) => (b.year ?? 0) - (a.year ?? 0))
     .slice(0, limit);
 }

@@ -4,9 +4,11 @@ import {
   getPlaceById,
   getPersonById,
   getPhotoById,
+  getDocumentsByPlace,
   getPhotosByPlace,
 } from "@/lib/data";
 import CoverImage from "@/components/CoverImage";
+import DocumentCard from "@/components/DocumentCard";
 import PhotoCard from "@/components/PhotoCard";
 
 export const dynamic = "force-dynamic";
@@ -24,11 +26,12 @@ export default async function PlacePage({ params }: PageProps) {
     ? (await getPhotoById(place.coverPhotoId))?.imageUrl
     : undefined;
 
-  const [people, photos] = await Promise.all([
+  const [people, photos, documents] = await Promise.all([
     Promise.all(
       (place.personIds ?? []).map((pid) => getPersonById(pid)),
     ).then((rs) => rs.filter(Boolean)),
     getPhotosByPlace(place.id),
+    getDocumentsByPlace(place.id),
   ]);
 
   return (
@@ -81,6 +84,17 @@ export default async function PlacePage({ params }: PageProps) {
               ) : null,
             )}
           </ul>
+        </section>
+      )}
+
+      {documents.length > 0 && (
+        <section className="mt-10">
+          <h2 className="text-xl font-semibold mb-4">Asiakirjat</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {documents.map((d) => (
+              <DocumentCard key={d.id} photo={d} />
+            ))}
+          </div>
         </section>
       )}
 

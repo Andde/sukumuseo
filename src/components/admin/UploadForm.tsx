@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { uploadPhotoFile, type UploadMode } from "@/lib/uploadClient";
+import ImageCropModal from "./ImageCropModal";
 import WebcamCapture from "./WebcamCapture";
 
 type Option = { id: string; name: string };
@@ -22,9 +23,11 @@ export default function UploadForm({
   const [placeId, setPlaceId] = useState("");
   const [newPlaceName, setNewPlaceName] = useState("");
   const [tags, setTags] = useState("");
+  const [isDoc, setIsDoc] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [cropOpen, setCropOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewUrl = useMemo(
     () => (file ? URL.createObjectURL(file) : null),
@@ -50,6 +53,7 @@ export default function UploadForm({
       placeId,
       newPlaceName: newPlaceName.trim(),
       tags: tags.trim(),
+      kind: isDoc ? "document" : "",
     };
 
     setBusy(true);
@@ -106,12 +110,32 @@ export default function UploadForm({
               alt="Valitun kuvan esikatselu"
               className="max-h-64 w-auto rounded border border-[color:var(--border)] object-contain"
             />
-            <span className="text-xs text-[color:var(--muted)]">
-              {file?.name}
-            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-xs text-[color:var(--muted)]">
+                {file?.name}
+              </span>
+              <button
+                type="button"
+                onClick={() => setCropOpen(true)}
+                className="px-3 py-1 rounded-md border border-[color:var(--border)] hover:border-[color:var(--accent)] text-sm"
+              >
+                ✂ Rajaa tai käännä
+              </button>
+            </div>
           </div>
         )}
       </div>
+
+      {cropOpen && file && (
+        <ImageCropModal
+          file={file}
+          onCancel={() => setCropOpen(false)}
+          onApply={(cropped) => {
+            setFile(cropped);
+            setCropOpen(false);
+          }}
+        />
+      )}
 
       <label className="grid gap-1 text-sm">
         <span className="font-medium">Otsikko</span>
@@ -180,6 +204,22 @@ export default function UploadForm({
           placeholder="häät, kesä, mökki"
           className={inputCls}
         />
+      </label>
+
+      <label className="flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={isDoc}
+          onChange={(e) => setIsDoc(e.target.checked)}
+          className="mt-1"
+        />
+        <span>
+          <span className="font-medium">Tämä on asiakirja</span>
+          <span className="block text-xs text-[color:var(--muted)]">
+            Perhekuntalehti, kirje, lehtileike tms. Näytetään Historia-sivulla
+            eikä kuvagalleriassa.
+          </span>
+        </span>
       </label>
 
       {error && (

@@ -1,5 +1,6 @@
-import { getStories, getPhotos } from "@/lib/data";
+import { getDocuments, getStories, getPhotos } from "@/lib/data";
 import { coverMap } from "@/lib/portrait";
+import DocumentCard from "@/components/DocumentCard";
 import StoryCard from "@/components/StoryCard";
 
 export const metadata = {
@@ -9,7 +10,14 @@ export const metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function StoriesPage() {
-  const [allStories, photos] = await Promise.all([getStories(), getPhotos()]);
+  const [allStories, photos, documents] = await Promise.all([
+    getStories(),
+    getPhotos(),
+    getDocuments(),
+  ]);
+  const sortedDocuments = [...documents].sort(
+    (a, b) => (a.year ?? 9999) - (b.year ?? 9999) || a.title.localeCompare(b.title, "fi"),
+  );
   const stories = [...allStories].sort(
     (a, b) => (a.yearFrom ?? 0) - (b.yearFrom ?? 0),
   );
@@ -25,6 +33,21 @@ export default async function StoriesPage() {
           <StoryCard key={s.id} story={s} cover={covers[s.id]} />
         ))}
       </div>
+
+      {sortedDocuments.length > 0 && (
+        <section className="mt-14">
+          <h2 className="text-2xl font-semibold mb-2">Asiakirjat ja lähteet</h2>
+          <p className="text-[color:var(--muted)] mb-6">
+            Perhekuntalehtiä, kirjeitä, lehtileikkeitä ja muita alkuperäisiä
+            asiakirjoja, joihin suvun tiedot perustuvat.
+          </p>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {sortedDocuments.map((d) => (
+              <DocumentCard key={d.id} photo={d} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

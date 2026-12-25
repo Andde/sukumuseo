@@ -4,6 +4,7 @@ import {
   getPersonById,
   getPlaceById,
   getBranchById,
+  getDocumentsByPerson,
   getPhotosByPerson,
   getPhotoById,
   formatLifeSpan,
@@ -12,6 +13,7 @@ import { formatMaidenName } from "@/lib/format";
 import { portraitOf } from "@/lib/portrait";
 import PhotoCrop from "@/components/PhotoCrop";
 import PhotoPlaceholder from "@/components/PhotoPlaceholder";
+import DocumentCard from "@/components/DocumentCard";
 import PhotoCard from "@/components/PhotoCard";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +27,7 @@ export default async function PersonPage({ params }: PageProps) {
   const person = await getPersonById(id);
   if (!person) notFound();
 
-  const [birthPlace, branch, father, mother, spouses, children, photos] =
+  const [birthPlace, branch, father, mother, spouses, children, photos, documents] =
     await Promise.all([
       person.birthPlaceId ? getPlaceById(person.birthPlaceId) : undefined,
       person.familyBranchId ? getBranchById(person.familyBranchId) : undefined,
@@ -38,6 +40,7 @@ export default async function PersonPage({ params }: PageProps) {
         (person.childrenIds ?? []).map((cid) => getPersonById(cid)),
       ).then((rs) => rs.filter(Boolean)),
       getPhotosByPerson(person.id),
+      getDocumentsByPerson(person.id),
     ]);
 
   const portrait = portraitOf(
@@ -230,6 +233,17 @@ export default async function PersonPage({ params }: PageProps) {
       </section>
 
       {/* Kuvat */}
+      {documents.length > 0 && (
+        <section className="mt-10">
+          <h2 className="text-xl font-semibold mb-4">Asiakirjat</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {documents.map((d) => (
+              <DocumentCard key={d.id} photo={d} />
+            ))}
+          </div>
+        </section>
+      )}
+
       {photos.length > 0 && (
         <section className="mt-10">
           <h2 className="text-xl font-semibold mb-4">Kuvat</h2>

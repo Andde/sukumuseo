@@ -35,6 +35,7 @@ const EXT_BY_MIME: Record<string, string> = {
 // uploaded the image to Vercel Blob, `blobPathname` + `originalFilename`.
 // Plus optional `title`, `description`, `year`,
 // `placeId`, `personIds` (comma-separated), `tags` (comma-separated), plus
+// `kind=document` (family sheet, letter, clipping: shown on the History page),
 // free-text `newPersonNames` (comma-separated full names) and `newPlaceName`.
 // Free-text names reuse an existing record when the name matches
 // (case-insensitive), otherwise a new person/place is created.
@@ -164,6 +165,7 @@ async function handleUpload(req: NextRequest) {
     personIds: personIds.length ? personIds : undefined,
     tags: tags.length ? tags : undefined,
     faces: [],
+    kind: form.get("kind") === "document" ? "document" : undefined,
   };
 
   await writePhotos([...photos, photo]);
