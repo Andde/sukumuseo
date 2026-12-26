@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getPhotos } from "@/lib/data";
 import { isDocument } from "@/lib/photoKind";
 import { thumbOf } from "@/lib/photoUrl";
-import { isFaceTagged } from "@/lib/photoStatus";
+import { isFaceTagged, needsNaming } from "@/lib/photoStatus";
 import { hasUnknownPersons } from "@/lib/gallery";
 import MarkReviewedButton from "@/components/admin/MarkReviewedButton";
 import type { Photo } from "@/lib/types";
@@ -12,8 +12,7 @@ export const metadata = { title: "Kuvat · Ylläpito" };
 
 const FILTERS = [
   { key: "all", label: "Kaikki" },
-  { key: "untagged", label: "Kasvot merkitsemättä" },
-  { key: "unnamed", label: "Ei nimettyjä henkilöitä" },
+  { key: "untagged", label: "Kasvot tai nimet merkitsemättä" },
   { key: "unenhanced", label: "Parantamatta" },
   { key: "enhanced", label: "Parannetut" },
   { key: "documents", label: "Asiakirjat" },
@@ -22,8 +21,9 @@ type Filter = (typeof FILTERS)[number]["key"];
 
 const match: Record<Filter, (p: Photo) => boolean> = {
   all: () => true,
-  untagged: (p) => !isFaceTagged(p),
-  unnamed: (p) => !isDocument(p) && hasUnknownPersons(p),
+  // Faces not marked yet, or marked but nobody named: both are work to finish,
+  // and both land in the public "Tuntemattomia henkilöitä" folder.
+  untagged: (p) => !isFaceTagged(p) || needsNaming(p),
   unenhanced: (p) => !p.originalImageUrl,
   enhanced: (p) => !!p.originalImageUrl,
   documents: (p) => isDocument(p),

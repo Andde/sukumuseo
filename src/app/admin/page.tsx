@@ -8,7 +8,7 @@ import {
   getSettings,
   getStories,
 } from "@/lib/data";
-import { isFaceTagged } from "@/lib/photoStatus";
+import { isFaceTagged, needsNaming } from "@/lib/photoStatus";
 import { getAdminCode } from "@/lib/access";
 import { readSuggestions } from "@/lib/storage";
 import AdminLogout from "@/components/admin/AdminLogout";
@@ -35,6 +35,7 @@ export default async function AdminPage() {
 
   const withImage = photos.filter((p) => !!p.imageUrl);
   const untagged = withImage.filter((p) => !isFaceTagged(p));
+  const unnamed = withImage.filter(needsNaming).length;
   const unenhanced = withImage.filter((p) => !p.originalImageUrl);
   const queue = [...untagged]
     .sort((a, b) => (b.uploadedAt ?? "").localeCompare(a.uploadedAt ?? ""))
@@ -124,9 +125,12 @@ export default async function AdminPage() {
             desc="Tunnista kuvien kasvot ja liitä ne henkilöihin."
             ai
             meta={
-              untagged.length
-                ? `${untagged.length} kuvaa odottaa`
-                : "Kaikki kuvat käsitelty"
+              [
+                untagged.length ? `${untagged.length} kuvaa odottaa` : "",
+                unnamed ? `${unnamed} kuvassa ei nimettyjä henkilöitä` : "",
+              ]
+                .filter(Boolean)
+                .join(" · ") || "Kaikki kuvat käsitelty"
             }
           />
           <AdminTile
