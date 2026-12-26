@@ -3,6 +3,7 @@ import { getPhotos } from "@/lib/data";
 import { isDocument } from "@/lib/photoKind";
 import { thumbOf } from "@/lib/photoUrl";
 import { isFaceTagged } from "@/lib/photoStatus";
+import { hasUnknownPersons } from "@/lib/gallery";
 import MarkReviewedButton from "@/components/admin/MarkReviewedButton";
 import type { Photo } from "@/lib/types";
 
@@ -12,6 +13,7 @@ export const metadata = { title: "Kuvat · Ylläpito" };
 const FILTERS = [
   { key: "all", label: "Kaikki" },
   { key: "untagged", label: "Kasvot merkitsemättä" },
+  { key: "unnamed", label: "Ei nimettyjä henkilöitä" },
   { key: "unenhanced", label: "Parantamatta" },
   { key: "enhanced", label: "Parannetut" },
   { key: "documents", label: "Asiakirjat" },
@@ -21,6 +23,7 @@ type Filter = (typeof FILTERS)[number]["key"];
 const match: Record<Filter, (p: Photo) => boolean> = {
   all: () => true,
   untagged: (p) => !isFaceTagged(p),
+  unnamed: (p) => !isDocument(p) && hasUnknownPersons(p),
   unenhanced: (p) => !p.originalImageUrl,
   enhanced: (p) => !!p.originalImageUrl,
   documents: (p) => isDocument(p),
@@ -120,6 +123,9 @@ export default async function AdminPhotosPage({ searchParams }: PageProps) {
                           ? "käsitelty"
                           : "merkitsemättä"}
                     </Chip>
+                    )}
+                    {!isDocument(p) && hasUnknownPersons(p) && (
+                      <Chip ok={false}>ei nimettyjä</Chip>
                     )}
                     {!!p.personIds?.length && (
                       <Chip ok>{p.personIds.length} henkilöä</Chip>
