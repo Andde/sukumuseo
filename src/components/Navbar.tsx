@@ -10,6 +10,7 @@ const links = [
   { href: "/photos", label: "Kuvat" },
   { href: "/stories", label: "Historia" },
   { href: "/places", label: "Paikat" },
+  { href: "/ohje", label: "Ohje" },
 ];
 
 // The page's own section counts as active: /persons/p1 → none of the menu
