@@ -4,9 +4,9 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
 export const metadata: Metadata = {
-  title: "Hirvosen sukumuseo",
+  title: "Timovaaran Hirvosten sukumuseo",
   description:
-    "Digitaalinen sukumuseo: Hirvosen suvun henkilöt, kuvat, paikat ja historia.",
+    "Digitaalinen sukumuseo: Timovaaran Hirvosten suvun henkilöt, kuvat, paikat ja historia.",
 };
 
 export default function RootLayout({

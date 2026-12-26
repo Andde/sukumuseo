@@ -17,7 +17,7 @@ import TreeRootPicker from "@/components/TreeRootPicker";
 import TreeViewport from "@/components/TreeViewport";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Sukupuu – Hirvosen sukumuseo" };
+export const metadata = { title: "Sukupuu – Timovaaran Hirvosten sukumuseo" };
 
 type Mode = "desc" | "anc";
 type Ctx = {

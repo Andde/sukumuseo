@@ -28,14 +28,14 @@ type PageProps = {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const photo = await getPhotoById((await params).id);
-  if (!photo) return { title: "Kuvaa ei löytynyt – Hirvosen sukumuseo" };
+  if (!photo) return { title: "Kuvaa ei löytynyt – Timovaaran Hirvosten sukumuseo" };
   const description =
     photo.description ||
     [photo.year, isDocument(photo) ? "Asiakirja" : "Valokuva"]
       .filter(Boolean)
       .join(" · ");
   return {
-    title: `${photo.title} – Hirvosen sukumuseo`,
+    title: `${photo.title} – Timovaaran Hirvosten sukumuseo`,
     description,
     openGraph: { title: photo.title, description },
   };

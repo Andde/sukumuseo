@@ -87,7 +87,7 @@ export default async function Home() {
             <div>
               <CoverImage
                 src={hero}
-                alt="Hirvosen sukumuseo"
+                alt="Timovaaran Hirvosten sukumuseo"
                 aspect="aspect-[4/3]"
                 className="rounded-md border border-[color:var(--border)]"
               />

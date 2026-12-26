@@ -13,7 +13,7 @@ import GalleryFilters, { type FilterOption } from "@/components/GalleryFilters";
 import PhotoCard from "@/components/PhotoCard";
 
 export const metadata = {
-  title: "Kuvat – Hirvosen sukumuseo",
+  title: "Kuvat – Timovaaran Hirvosten sukumuseo",
 };
 
 export const dynamic = "force-dynamic";

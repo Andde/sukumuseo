@@ -22,14 +22,14 @@ type PageProps = {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const place = await getPlaceById((await params).id);
-  if (!place) return { title: "Paikkaa ei löytynyt – Hirvosen sukumuseo" };
+  if (!place) return { title: "Paikkaa ei löytynyt – Timovaaran Hirvosten sukumuseo" };
   const description =
     place.description?.slice(0, 160) ||
-    [place.municipality, "Paikka Hirvosen suvun historiassa"]
+    [place.municipality, "Paikka Timovaaran Hirvosten suvun historiassa"]
       .filter(Boolean)
       .join(" · ");
   return {
-    title: `${place.name} – Hirvosen sukumuseo`,
+    title: `${place.name} – Timovaaran Hirvosten sukumuseo`,
     description,
     openGraph: { title: place.name, description },
   };

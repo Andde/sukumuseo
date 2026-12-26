@@ -13,7 +13,7 @@ import AdminTile from "@/components/admin/AdminTile";
 import HeroPicker from "@/components/admin/HeroPicker";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Ylläpito · Hirvosen sukumuseo" };
+export const metadata = { title: "Ylläpito · Timovaaran Hirvosten sukumuseo" };
 
 export default async function AdminPage() {
   const [persons, places, photos, stories, branches, settings] =

@@ -3,7 +3,7 @@ import { portraitMap } from "@/lib/portrait";
 import PersonsList from "./PersonsList";
 
 export const metadata = {
-  title: "Henkilöt – Hirvosen sukumuseo",
+  title: "Henkilöt – Timovaaran Hirvosten sukumuseo",
 };
 
 export const dynamic = "force-dynamic";

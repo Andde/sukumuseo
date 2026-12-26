@@ -19,10 +19,10 @@ type PageProps = {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const story = await getStoryBySlug((await params).slug);
-  if (!story) return { title: "Tarinaa ei löytynyt – Hirvosen sukumuseo" };
+  if (!story) return { title: "Tarinaa ei löytynyt – Timovaaran Hirvosten sukumuseo" };
   const description = (story.summary || story.content).slice(0, 160);
   return {
-    title: `${story.title} – Hirvosen sukumuseo`,
+    title: `${story.title} – Timovaaran Hirvosten sukumuseo`,
     description,
     openGraph: { title: story.title, description },
   };

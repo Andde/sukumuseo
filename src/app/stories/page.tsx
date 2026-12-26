@@ -4,7 +4,7 @@ import DocumentCard from "@/components/DocumentCard";
 import StoryCard from "@/components/StoryCard";
 
 export const metadata = {
-  title: "Historia – Hirvosen sukumuseo",
+  title: "Historia – Timovaaran Hirvosten sukumuseo",
 };
 
 export const dynamic = "force-dynamic";

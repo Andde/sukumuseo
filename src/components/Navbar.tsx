@@ -42,14 +42,14 @@ export default function Navbar() {
       <div className="mx-auto max-w-6xl px-4 py-3 md:py-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
         <Link
           href="/"
-          className="text-xl md:text-2xl font-semibold tracking-tight text-[color:var(--accent)]"
+          className="min-w-0 flex-1 md:flex-none text-lg leading-tight md:text-2xl font-semibold tracking-tight text-[color:var(--accent)]"
         >
-          Hirvosen sukumuseo
+          Timovaaran Hirvosten sukumuseo
         </Link>
 
         <button
           type="button"
-          className="md:hidden inline-flex items-center gap-2 rounded-md border border-[color:var(--border)] px-3 py-2 text-sm"
+          className="md:hidden shrink-0 inline-flex items-center gap-2 rounded-md border border-[color:var(--border)] px-3 py-2 text-sm"
           aria-expanded={open}
           aria-controls="main-nav"
           onClick={() => setOpen((o) => !o)}

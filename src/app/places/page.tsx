@@ -3,7 +3,7 @@ import { coverMap } from "@/lib/portrait";
 import PlaceCard from "@/components/PlaceCard";
 
 export const metadata = {
-  title: "Paikat – Hirvosen sukumuseo",
+  title: "Paikat – Timovaaran Hirvosten sukumuseo",
 };
 
 export const dynamic = "force-dynamic";

@@ -36,20 +36,20 @@ const fullDate = (d?: string) => (d && d.trim().length > 4 ? d : undefined);
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const person = await getPersonById((await params).id);
-  if (!person) return { title: "Henkilöä ei löytynyt – Hirvosen sukumuseo" };
+  if (!person) return { title: "Henkilöä ei löytynyt – Timovaaran Hirvosten sukumuseo" };
   const title = `${person.fullName} (${formatLifeSpan(person)})`;
   const description = clip(
     person.bio ||
       [
         person.maidenName ? formatMaidenName(person) : "",
         person.occupation,
-        "Hirvosen suvun jäsen",
+        "Timovaaran Hirvosten suvun jäsen",
       ]
         .filter(Boolean)
         .join(" · "),
   );
   return {
-    title: `${title} – Hirvosen sukumuseo`,
+    title: `${title} – Timovaaran Hirvosten sukumuseo`,
     description,
     openGraph: { title, description },
   };

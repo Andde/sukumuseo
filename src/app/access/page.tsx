@@ -43,7 +43,7 @@ export default async function AccessPage({ searchParams }: PageProps) {
   return (
     <div className="mx-auto max-w-sm px-4 py-24">
       <h1 className="text-2xl font-bold mb-6 text-center text-[color:var(--accent)]">
-        Hirvosen sukumuseo
+        Timovaaran Hirvosten sukumuseo
       </h1>
       <form action={checkAccess} className="space-y-4">
         <input type="hidden" name="from" value={from ?? ""} />
