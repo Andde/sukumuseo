@@ -9,6 +9,9 @@ import {
   getStories,
 } from "@/lib/data";
 import { isFaceTagged } from "@/lib/photoStatus";
+import { getAdminCode } from "@/lib/access";
+import { readSuggestions } from "@/lib/storage";
+import AdminLogout from "@/components/admin/AdminLogout";
 import AdminTile from "@/components/admin/AdminTile";
 import HeroPicker from "@/components/admin/HeroPicker";
 
@@ -16,7 +19,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Ylläpito · Timovaaran Hirvosten sukumuseo" };
 
 export default async function AdminPage() {
-  const [persons, places, photos, stories, branches, settings] =
+  const [persons, places, photos, stories, branches, settings, suggestions] =
     await Promise.all([
       getPersons(),
       getPlaces(),
@@ -24,7 +27,10 @@ export default async function AdminPage() {
       getStories(),
       getBranches(),
       getSettings(),
+      readSuggestions().catch(() => []),
     ]);
+  const newSuggestions = suggestions.filter((s) => s.status === "new").length;
+  const adminProtected = Boolean(getAdminCode());
   const claude = Boolean(process.env.ANTHROPIC_API_KEY);
 
   const withImage = photos.filter((p) => !!p.imageUrl);
@@ -36,7 +42,20 @@ export default async function AdminPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10">
-      <h1 className="text-3xl font-bold">Ylläpito</h1>
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h1 className="text-3xl font-bold">Ylläpito</h1>
+        {adminProtected && <AdminLogout />}
+      </div>
+      {!adminProtected && process.env.NODE_ENV === "production" && (
+        <p
+          role="alert"
+          className="mt-3 rounded-md border border-amber-400 bg-amber-50 p-3 text-sm text-amber-900"
+        >
+          Ylläpidolla ei ole vielä omaa salasanaa: kuka tahansa, jolla on
+          sivuston pääsykoodi, voi muokata sisältöä. Lisää Verceliin
+          ympäristömuuttuja <code>ADMIN_CODE</code> ja deployaa uudelleen.
+        </p>
+      )}
       <p className="mt-2 text-[color:var(--muted)]">
         <span className="rounded-full bg-[color:var(--accent)] px-2 py-0.5 text-[10px] font-semibold text-white">
           AI
@@ -156,6 +175,11 @@ export default async function AdminPage() {
         <h2 className="text-xl font-semibold mb-3">Hallinta</h2>
         <nav className="flex flex-wrap gap-3 text-sm">
           {[
+            {
+              href: "/admin/suggestions",
+              label: `Ehdotukset${newSuggestions ? ` (${newSuggestions} uutta)` : ""}`,
+            },
+            { href: "/admin/history", label: "Muutoshistoria" },
             { href: "/admin/photos", label: `Kuvat (${withImage.length})` },
             { href: "/admin/persons", label: `Henkilöt (${persons.length})` },
             { href: "/admin/places", label: `Paikat (${places.length})` },

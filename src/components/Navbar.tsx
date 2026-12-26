@@ -9,8 +9,8 @@ const links = [
   { href: "/tree", label: "Sukupuu" },
   { href: "/photos", label: "Kuvat" },
   { href: "/stories", label: "Historia" },
+  { href: "/timeline", label: "Aikajana" },
   { href: "/places", label: "Paikat" },
-  { href: "/admin", label: "Ylläpito" },
 ];
 
 // The page's own section counts as active: /persons/p1 → none of the menu
@@ -38,11 +38,11 @@ export default function Navbar() {
     }`;
 
   return (
-    <header className="border-b border-[color:var(--border)] bg-[color:var(--card)]">
+    <header className="border-b border-[color:var(--border)] bg-[color:var(--card)] print:hidden">
       <div className="mx-auto max-w-6xl px-4 py-3 md:py-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
         <Link
           href="/"
-          className="min-w-0 flex-1 md:flex-none text-lg leading-tight md:text-2xl font-semibold tracking-tight text-[color:var(--accent)]"
+          className="min-w-0 flex-1 md:flex-none text-lg leading-tight md:text-xl lg:text-2xl font-semibold tracking-tight text-[color:var(--accent)]"
         >
           Timovaaran Hirvosten sukumuseo
         </Link>
@@ -61,7 +61,7 @@ export default function Navbar() {
         <nav
           id="main-nav"
           aria-label="Päävalikko"
-          className={`${open ? "flex" : "hidden"} md:flex w-full md:w-auto flex-col md:flex-row md:items-center gap-x-5 text-sm md:text-[0.95rem]`}
+          className={`${open ? "flex" : "hidden"} md:flex w-full md:w-auto flex-col md:flex-row md:items-center gap-x-4 lg:gap-x-5 text-sm md:text-[0.95rem]`}
         >
           {links.map((l) => {
             const active = isActive(pathname, l.href);

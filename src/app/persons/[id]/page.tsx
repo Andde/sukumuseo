@@ -14,6 +14,8 @@ import { formatLifeSpan, formatMaidenName } from "@/lib/format";
 import { portraitOf } from "@/lib/portrait";
 import { buildIndex, childrenOf, parentsOf, spousesOf } from "@/lib/tree";
 import type { Person } from "@/lib/types";
+import PrintButton from "@/components/PrintButton";
+import SuggestButton from "@/components/SuggestButton";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import PhotoCrop from "@/components/PhotoCrop";
 import PersonPlaceholder from "@/components/PersonPlaceholder";
@@ -166,13 +168,21 @@ export default async function PersonPage({ params }: PageProps) {
         </div>
       </header>
 
+      <div className="mt-5">
+        <SuggestButton
+          targetType="person"
+          targetId={person.id}
+          targetLabel={person.fullName}
+        />
+      </div>
+
       {/* Perhesuhteet heti otsikon alla */}
       <section className="mt-8" aria-labelledby="perhesuhteet">
         <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
           <h2 id="perhesuhteet" className="text-xl font-semibold">
             Perhe
           </h2>
-          <div className="flex gap-4 text-sm">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm print:hidden">
             <Link
               href={`/tree?root=${person.id}`}
               className="text-[color:var(--accent)] hover:underline"
@@ -185,6 +195,13 @@ export default async function PersonPage({ params }: PageProps) {
             >
               Esivanhemmat →
             </Link>
+            <Link
+              href={`/relation?a=${person.id}`}
+              className="text-[color:var(--accent)] hover:underline"
+            >
+              Miten olemme sukua? →
+            </Link>
+            <PrintButton />
           </div>
         </div>
         {hasFamily ? (

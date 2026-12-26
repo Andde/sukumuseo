@@ -8,6 +8,8 @@ import {
   getDocumentsByPlace,
   getPhotosByPlace,
 } from "@/lib/data";
+import PlaceLocation from "@/components/PlaceLocation";
+import SuggestButton from "@/components/SuggestButton";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { mediumOf } from "@/lib/photoUrl";
 import CoverImage from "@/components/CoverImage";
@@ -62,6 +64,13 @@ export default async function PlacePage({ params }: PageProps) {
       {place.municipality && (
         <p className="text-[color:var(--muted)] mt-1">{place.municipality}</p>
       )}
+      <div className="mt-3">
+        <SuggestButton
+          targetType="place"
+          targetId={place.id}
+          targetLabel={place.name}
+        />
+      </div>
 
       {cover && (
         <CoverImage
@@ -70,6 +79,12 @@ export default async function PlacePage({ params }: PageProps) {
           aspect="aspect-[21/9]"
           className="mt-6 rounded-md border border-[color:var(--border)]"
         />
+      )}
+
+      {place.lat != null && place.lng != null && (
+        <div className="mt-6">
+          <PlaceLocation lat={place.lat} lng={place.lng} name={place.name} />
+        </div>
       )}
 
       {place.description && (

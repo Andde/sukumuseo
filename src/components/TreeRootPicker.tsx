@@ -3,14 +3,21 @@
 import { useState } from "react";
 import PersonCombobox, { type SearchPerson } from "./PersonCombobox";
 
-// Start-person field of the tree form: type to search instead of scrolling a
-// long drop-down. Submits the chosen person's id as `root`.
+// A person field for forms: type to search instead of scrolling a long
+// drop-down. Submits the chosen person's id under `name` (the tree's start
+// person, the two people of the relation calculator).
 export default function TreeRootPicker({
   persons,
-  initialId,
+  initialId = "",
+  name = "root",
+  inputId = "tree-root",
+  placeholder = "Kirjoita nimi…",
 }: {
   persons: SearchPerson[];
-  initialId: string;
+  initialId?: string;
+  name?: string;
+  inputId?: string;
+  placeholder?: string;
 }) {
   const nameOf = (id: string) => persons.find((p) => p.id === id)?.name ?? "";
   const [id, setId] = useState(initialId);
@@ -18,9 +25,9 @@ export default function TreeRootPicker({
 
   return (
     <div>
-      <input type="hidden" name="root" value={id} />
+      <input type="hidden" name={name} value={id} />
       <PersonCombobox
-        id="tree-root"
+        id={inputId}
         persons={persons}
         query={query}
         onQueryChange={setQuery}
@@ -30,7 +37,7 @@ export default function TreeRootPicker({
         }}
         // Leaving the box without choosing keeps the current person.
         onBlur={() => setQuery(nameOf(id))}
-        placeholder="Kirjoita nimi…"
+        placeholder={placeholder}
         label="" /* the form shows its own label */
         className="px-3 py-2 text-sm"
       />

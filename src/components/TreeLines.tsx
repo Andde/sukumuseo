@@ -19,8 +19,11 @@ type Geometry = { width: number; height: number; paths: string[] };
 
 function measure(container: HTMLElement): Geometry {
   const base = container.getBoundingClientRect();
+  // When an ancestor is scaled (print fit), rects are scaled but the SVG is
+  // drawn in unscaled layout pixels inside the same container.
+  const k = container.offsetWidth ? base.width / container.offsetWidth : 1;
   const paths: string[] = [];
-  const r = (n: number) => Math.round(n * 10) / 10;
+  const r = (n: number) => Math.round((n / k) * 10) / 10;
 
   for (const li of container.querySelectorAll<HTMLElement>("li[data-node]")) {
     const list = li.querySelector<HTMLElement>(":scope > ul");
@@ -49,7 +52,7 @@ function measure(container: HTMLElement): Geometry {
       paths.push(`M${r(ox)} ${r(oy)}V${r(midY)}H${r(t.x)}V${r(t.y)}`);
     }
   }
-  return { width: base.width, height: base.height, paths };
+  return { width: base.width / k, height: base.height / k, paths };
 }
 
 export default function TreeLines() {

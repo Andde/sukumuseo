@@ -11,9 +11,10 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
     "@gradio/client": "^2.9.0",
-    "@vercel/blob": "^2.8.2",
+    "@vercel/blob": "^3.0.1",
     "face-api.js": "^0.22.2",
-    "next": "16.3.3",
+    "leaflet": "^1.9.4",
+    "next": "^16.5.3",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "sharp": "^0.35.6",
@@ -21,11 +22,12 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@types/leaflet": "^1.9.23",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.3.3",
+    "eslint-config-next": "^16.5.3",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

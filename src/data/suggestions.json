@@ -1,0 +1,20 @@
+[
+  {
+    "id": "suggestion_001",
+    "createdAt": "2026-12-26T07:48:05.420Z",
+    "targetType": "person",
+    "targetId": "p3",
+    "targetLabel": "Juho",
+    "message": "testi",
+    "status": "new"
+  },
+  {
+    "id": "suggestion_002",
+    "createdAt": "2026-12-26T07:50:45.690Z",
+    "targetType": "photo",
+    "targetId": "ph1",
+    "targetLabel": "Juho Hirvonen perheineen",
+    "message": "Kuvassa vasemmalla on mahdollisesti Liisan sisko.",
+    "status": "new"
+  }
+]

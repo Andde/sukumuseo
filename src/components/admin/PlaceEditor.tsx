@@ -1,11 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { Place } from "@/lib/types";
+import { LeafletMapClient } from "@/components/PlacesMap";
+import type { MapMarker } from "@/components/LeafletMap";
 import PhotoPicker, { type PickerPhoto } from "./PhotoPicker";
 
 type Option = { id: string; name: string };
+
+// A constant, so the map is not rebuilt on every keystroke.
+const NO_MARKERS: MapMarker[] = [];
 
 // Creates a place (no `place` prop) or edits an existing one.
 export default function PlaceEditor({
@@ -28,6 +33,44 @@ export default function PlaceEditor({
   );
   const [coverPhotoId, setCoverPhotoId] = useState(place?.coverPhotoId ?? "");
   const [busy, setBusy] = useState(false);
+  const [geoBusy, setGeoBusy] = useState(false);
+  const [geoMsg, setGeoMsg] = useState<string | null>(null);
+
+  const numLat = Number(lat.replace(",", "."));
+  const numLng = Number(lng.replace(",", "."));
+  const picked = useMemo(
+    () =>
+      lat.trim() && lng.trim() && Number.isFinite(numLat) && Number.isFinite(numLng)
+        ? { lat: numLat, lng: numLng }
+        : null,
+    [lat, lng, numLat, numLng],
+  );
+
+  // Looks the place up on OpenStreetMap (Nominatim); only the name typed here
+  // is sent. Old Karelian names may not be found: then click the map.
+  async function geocode() {
+    setGeoBusy(true);
+    setGeoMsg(null);
+    try {
+      const q = [name, municipality].filter((s) => s.trim()).join(", ");
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(q)}`,
+        { headers: { "Accept-Language": "fi" } },
+      );
+      const hits = (await res.json()) as { lat: string; lon: string; display_name: string }[];
+      if (!hits.length) {
+        setGeoMsg("Ei löytynyt. Napsauta paikka kartalta.");
+      } else {
+        setLat(Number(hits[0].lat).toFixed(5));
+        setLng(Number(hits[0].lon).toFixed(5));
+        setGeoMsg(hits[0].display_name.slice(0, 80));
+      }
+    } catch {
+      setGeoMsg("Haku epäonnistui. Napsauta paikka kartalta.");
+    } finally {
+      setGeoBusy(false);
+    }
+  }
   const [error, setError] = useState<string | null>(null);
 
   async function request(method: string, url: string, body?: unknown) {
@@ -111,6 +154,33 @@ export default function PlaceEditor({
           className={inputCls}
         />
       </label>
+
+      <div className="grid gap-3 text-sm">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => void geocode()}
+            disabled={geoBusy || !name.trim()}
+            className="rounded-md border border-[color:var(--border)] px-3 py-2 hover:border-[color:var(--accent)] disabled:opacity-60"
+          >
+            {geoBusy ? "Haetaan…" : "Hae sijainti nimellä"}
+          </button>
+          <span className="text-[color:var(--muted)]">
+            tai napsauta paikka kartalta
+          </span>
+          {geoMsg && <span className="text-[color:var(--muted)]">{geoMsg}</span>}
+        </div>
+        <LeafletMapClient
+          markers={NO_MARKERS}
+          picked={picked}
+          onPick={(la, lo) => {
+            setLat(la.toFixed(5));
+            setLng(lo.toFixed(5));
+          }}
+          className="h-72"
+          label="Valitse paikan sijainti kartalta"
+        />
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="grid gap-1 text-sm">

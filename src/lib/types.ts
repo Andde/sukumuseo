@@ -99,3 +99,15 @@ export type SiteSettings = {
   // Photo shown as the home page hero image.
   heroPhotoId?: string;
 };
+
+// A visitor's proposal (correction, addition, memory) waiting in the admin inbox.
+export type Suggestion = {
+  id: string;
+  createdAt: string;
+  targetType: "person" | "photo" | "place" | "story" | "general";
+  targetId?: string;
+  targetLabel?: string;
+  message: string;
+  name?: string;
+  status: "new" | "done";
+};

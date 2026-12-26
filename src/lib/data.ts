@@ -8,18 +8,31 @@ import type {
 } from "@/lib/types";
 import { isDocument } from "@/lib/photoKind";
 import {
-  readBranches,
-  readPersons,
-  readPhotos,
-  readPlaces,
-  readSettings,
-  readStories,
+  readForPages,
+  readPersonsWithFaces,
 } from "@/lib/storage";
 
-// All read helpers are async now — they hit disk each request so admin edits
-// take effect without a rebuild. Callers must `await` them, and any page/route
-// that relies on fresh data should opt out of caching
-// (`export const dynamic = "force-dynamic"`).
+// Page reads come from a shared cache that every write invalidates (see
+// storage.ts); face embeddings are not part of it.
+const readPersons = () => readForPages("persons");
+const readPhotos = () => readForPages("photos");
+const readPlaces = () => readForPages("places");
+const readStories = () => readForPages("stories");
+const readBranches = () => readForPages("branches");
+const readSettings = async (): Promise<SiteSettings> => {
+  try {
+    return await readForPages("settings");
+  } catch {
+    return {};
+  }
+};
+
+// With the face embeddings; only the face tagger needs these.
+export const getPersonsWithFaces = readPersonsWithFaces;
+
+// All read helpers are async. Pages that show data must opt out of static
+// rendering (`export const dynamic = "force-dynamic"`); the shared cache keeps
+// them fast and edits invalidate it immediately.
 
 export async function getPersons(): Promise<Person[]> {
   return readPersons();

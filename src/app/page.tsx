@@ -7,6 +7,7 @@ import {
   getSettings,
 } from "@/lib/data";
 import { formatLifeSpan, formatMaidenName } from "@/lib/format";
+import { upcomingAnniversaries } from "@/lib/today";
 import { coverUrl, portraitMap } from "@/lib/portrait";
 import CoverImage from "@/components/CoverImage";
 import PersonCard from "@/components/PersonCard";
@@ -25,6 +26,7 @@ export default async function Home() {
   ]);
   const portraits = portraitMap(persons, allPhotos);
   const hero = coverUrl(settings.heroPhotoId, allPhotos);
+  const anniversaries = upcomingAnniversaries(everyone, 14);
   const searchList = everyone.map((p) => ({
     id: p.id,
     name: p.fullName,
@@ -95,6 +97,51 @@ export default async function Home() {
           )}
         </div>
       </section>
+
+      {/* Tänään suvussa */}
+      {anniversaries.length > 0 && (
+        <section
+          className="mx-auto max-w-6xl px-4 pt-10"
+          aria-labelledby="tanaan"
+        >
+          <h2 id="tanaan" className="text-2xl font-semibold mb-4">
+            {anniversaries.some((a) => a.daysAhead === 0)
+              ? "Tänään suvussa"
+              : "Lähipäivinä suvussa"}
+          </h2>
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {anniversaries.slice(0, 6).map((a) => (
+              <li key={`${a.person.id}-${a.kind}`}>
+                <Link
+                  href={`/persons/${a.person.id}`}
+                  className={`flex items-baseline gap-3 rounded-md border bg-[color:var(--card)] p-3 hover:border-[color:var(--accent)] ${
+                    a.round
+                      ? "border-[color:var(--accent)]"
+                      : "border-[color:var(--border)]"
+                  }`}
+                >
+                  <span className="w-24 shrink-0 text-sm font-semibold text-[color:var(--accent)]">
+                    {a.daysAhead === 0
+                      ? "Tänään"
+                      : a.daysAhead === 1
+                        ? "Huomenna"
+                        : `${a.day}.${a.month}.`}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="font-medium">{a.person.fullName}</span>
+                    <span className="block text-sm text-[color:var(--muted)]">
+                      {a.kind === "birth" ? "syntyi" : "kuoli"} {a.year} ·{" "}
+                      {a.years} {a.years === 1 ? "vuosi" : "vuotta"}{" "}
+                      {a.daysAhead === 0 ? "sitten" : "täyttyy"}
+                      {a.round ? " ★" : ""}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Viimeksi lisätyt henkilöt */}
       <section className="mx-auto max-w-6xl px-4 py-12">

@@ -17,6 +17,7 @@ import { isDocument } from "@/lib/photoKind";
 import { mediumOf } from "@/lib/photoUrl";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import PhotoPlaceholder from "@/components/PhotoPlaceholder";
+import SuggestButton from "@/components/SuggestButton";
 import ZoomableImage from "@/components/ZoomableImage";
 
 export const dynamic = "force-dynamic";
@@ -53,6 +54,20 @@ export default async function PhotoPage({ params, searchParams }: PageProps) {
   ).filter(Boolean);
 
   const doc = isDocument(photo);
+
+  // Names for the tagged faces (a face may belong to someone not listed in
+  // personIds).
+  const known = new Map(people.flatMap((p) => (p ? [[p.id, p.fullName] as const] : [])));
+  const faces = [];
+  for (const f of photo.faces ?? []) {
+    if (!f.personId) continue;
+    let name = known.get(f.personId);
+    if (!name) {
+      name = (await getPersonById(f.personId))?.fullName;
+      if (name) known.set(f.personId, name);
+    }
+    if (name) faces.push({ x: f.x, y: f.y, w: f.w, h: f.h, personId: f.personId, name });
+  }
 
   // Previous / next within the gallery selection the visitor came from (the
   // whole gallery when the photo is not part of it).
@@ -130,6 +145,7 @@ export default async function PhotoPage({ params, searchParams }: PageProps) {
               src={mediumOf(photo)!}
               fullSrc={photo.imageUrl}
               alt={photo.title}
+              faces={faces}
               hint={doc ? "Suurenna ja lue" : "Suurenna"}
             />
           ) : (
@@ -191,6 +207,14 @@ export default async function PhotoPage({ params, searchParams }: PageProps) {
               </ul>
             </section>
           )}
+
+          <div className="mt-8">
+            <SuggestButton
+              targetType="photo"
+              targetId={photo.id}
+              targetLabel={photo.title}
+            />
+          </div>
         </div>
       </div>
     </div>

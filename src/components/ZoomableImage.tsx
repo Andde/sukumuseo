@@ -1,6 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
+
+// A tagged face: box in 0..1 image coordinates and the person it belongs to.
+export type FaceLabel = {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  personId: string;
+  name: string;
+};
 
 // A picture that opens full screen on click, where it can be enlarged and
 // scrolled: needed for handwritten documents that are unreadable when fitted
@@ -10,13 +21,16 @@ export default function ZoomableImage({
   fullSrc = src,
   alt,
   hint = "Suurenna napauttamalla",
+  faces = [],
 }: {
   src: string; // shown on the page (a medium-size copy)
   fullSrc?: string; // opened in the zoom view (the original)
   alt: string;
   hint?: string;
+  faces?: FaceLabel[];
 }) {
   const [open, setOpen] = useState(false);
+  const [showNames, setShowNames] = useState(false);
   const [zoom, setZoom] = useState(1);
 
   useEffect(() => {
@@ -40,6 +54,7 @@ export default function ZoomableImage({
 
   return (
     <>
+      <div className="relative">
       <button
         type="button"
         onClick={() => {
@@ -59,6 +74,52 @@ export default function ZoomableImage({
           🔍 {hint}
         </span>
       </button>
+
+      {faces.length > 0 && (
+        <>
+          <div className="pointer-events-none absolute inset-0">
+            {faces.map((f, i) => (
+              <Link
+                key={`${f.personId}-${i}`}
+                href={`/persons/${f.personId}`}
+                aria-label={f.name}
+                className={`group/face pointer-events-auto absolute rounded-sm border-2 transition-colors ${
+                  showNames
+                    ? "border-white/90"
+                    : "border-transparent hover:border-white/90 focus-visible:border-white/90"
+                }`}
+                style={{
+                  left: `${f.x * 100}%`,
+                  top: `${f.y * 100}%`,
+                  width: `${f.w * 100}%`,
+                  height: `${f.h * 100}%`,
+                }}
+              >
+                <span
+                  className={`absolute left-0 whitespace-nowrap rounded bg-black/75 px-1.5 py-0.5 text-xs text-white ${
+                    f.y < 0.12 ? "top-full mt-1" : "-top-7"
+                  } ${
+                    showNames
+                      ? "opacity-100"
+                      : "opacity-0 group-hover/face:opacity-100 group-focus-visible/face:opacity-100"
+                  }`}
+                >
+                  {f.name}
+                </span>
+              </Link>
+            ))}
+          </div>
+          <button
+            type="button"
+            aria-pressed={showNames}
+            onClick={() => setShowNames((v) => !v)}
+            className="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-1 text-xs text-white hover:bg-black/75"
+          >
+            👤 {showNames ? "Piilota nimet" : "Näytä nimet"}
+          </button>
+        </>
+      )}
+      </div>
 
       {open && (
         <div

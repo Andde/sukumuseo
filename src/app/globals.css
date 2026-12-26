@@ -99,3 +99,34 @@ body {
   stroke-width: 1.5;
   stroke-linejoin: round;
 }
+
+/* Printing. The tree page prints on landscape pages; everything else keeps the
+   browser's default. Colours are forced light so a dark theme never prints as
+   a black page. */
+@page tree {
+  size: A4 landscape;
+  margin: 10mm;
+}
+.tree-print {
+  page: tree;
+}
+@media print {
+  :root {
+    --background: #fff;
+    --foreground: #000;
+    --muted: #444;
+    --accent: #6b4a2b;
+    --border: #bbb;
+    --card: #fff;
+  }
+  body {
+    background: #fff;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .tree [data-card] {
+    break-inside: avoid;
+  }
+}

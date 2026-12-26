@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPhotoById, getPhotos, getPersons, getPlaces } from "@/lib/data";
+import {
+  getPhotoById,
+  getPhotos,
+  getPersonsWithFaces,
+  getPlaces,
+} from "@/lib/data";
 import { formatLifeSpan, formatMaidenName } from "@/lib/format";
 import { isFaceTagged } from "@/lib/photoStatus";
 import { portraitMap } from "@/lib/portrait";
@@ -17,7 +22,7 @@ export default async function AdminPhotoPage({ params }: PageProps) {
   const { id } = await params;
   const [photo, persons, places, photos] = await Promise.all([
     getPhotoById(id),
-    getPersons(),
+    getPersonsWithFaces(),
     getPlaces(),
     getPhotos(),
   ]);

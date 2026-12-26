@@ -5,7 +5,7 @@ export type Crumb = { label: string; href?: string };
 // Breadcrumb trail; the last item is the current page and is not a link.
 export default function Breadcrumbs({ items }: { items: Crumb[] }) {
   return (
-    <nav aria-label="Murupolku" className="text-sm text-[color:var(--muted)]">
+    <nav aria-label="Murupolku" className="text-sm text-[color:var(--muted)] print:hidden">
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {items.map((c, i) => {
           const last = i === items.length - 1;

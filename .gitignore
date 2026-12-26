@@ -21,3 +21,6 @@ npm-debug.log*
 *.pem
 *.tsbuildinfo
 next-env.d.ts
+
+# local change history (see storage.ts)
+/.history/

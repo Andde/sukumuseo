@@ -13,6 +13,7 @@ import {
 import type { Person } from "@/lib/types";
 import PhotoCrop from "@/components/PhotoCrop";
 import TreeLines from "@/components/TreeLines";
+import PrintButton from "@/components/PrintButton";
 import TreeRootPicker from "@/components/TreeRootPicker";
 import TreeViewport from "@/components/TreeViewport";
 
@@ -48,9 +49,24 @@ export default async function TreePage({ searchParams }: PageProps) {
         : 3;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="text-3xl font-bold mb-2">Sukupuu</h1>
-      <p className="text-[color:var(--muted)] mb-6">
+    <div className="tree-print mx-auto max-w-6xl px-4 py-10">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-3">
+        <h1 className="text-3xl font-bold">
+          Sukupuu
+          <span className="hidden print:inline">
+            {" "}
+            – {idx.byId.get(rootId ?? "")?.fullName}
+            {mode === "anc" ? ", esivanhemmat" : ", jälkeläiset"}
+          </span>
+        </h1>
+        <span className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm print:hidden">
+          <Link href="/relation" className="text-[color:var(--accent)] hover:underline">
+            Sukulaisuuslaskuri →
+          </Link>
+          {rootId && <PrintButton />}
+        </span>
+      </div>
+      <p className="text-[color:var(--muted)] mb-6 print:hidden">
         Valitse lähtöhenkilö ja suunta. Nimeä napsauttamalla pääset henkilön
         sivulle.
       </p>
@@ -60,11 +76,11 @@ export default async function TreePage({ searchParams }: PageProps) {
       <input
         type="checkbox"
         id="tree-controls"
-        className="peer sr-only"
+        className="peer sr-only print:hidden"
       />
       <label
         htmlFor="tree-controls"
-        className="sm:hidden mb-4 flex cursor-pointer items-center justify-between gap-3 rounded-md border border-[color:var(--border)] bg-[color:var(--card)] px-4 py-3 text-sm peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[color:var(--accent)]"
+        className="sm:hidden print:hidden mb-4 flex cursor-pointer items-center justify-between gap-3 rounded-md border border-[color:var(--border)] bg-[color:var(--card)] px-4 py-3 text-sm peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[color:var(--accent)]"
       >
         <span className="min-w-0">
           <span className="block truncate font-medium">
@@ -78,7 +94,7 @@ export default async function TreePage({ searchParams }: PageProps) {
       </label>
       <form
         method="get"
-        className="hidden peer-checked:grid sm:grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] items-end mb-8 p-4 rounded-md border border-[color:var(--border)] bg-[color:var(--card)] text-sm"
+        className="hidden print:hidden! peer-checked:grid sm:grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] items-end mb-8 p-4 rounded-md border border-[color:var(--border)] bg-[color:var(--card)] text-sm"
       >
         <div className="grid gap-1">
           <label htmlFor="tree-root" className="font-medium">
@@ -148,7 +164,7 @@ export default async function TreePage({ searchParams }: PageProps) {
         </TreeViewport>
       )}
       {rootId && (
-        <p className="sm:hidden -mt-2 text-xs text-[color:var(--muted)]">
+        <p className="sm:hidden print:hidden -mt-2 text-xs text-[color:var(--muted)]">
           ↔ Puuta voi vierittää sivusuunnassa.
         </p>
       )}
