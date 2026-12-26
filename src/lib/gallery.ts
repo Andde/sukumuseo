@@ -44,6 +44,17 @@ export const inPhoto = (p: Photo, personId: string) =>
   !!p.personIds?.includes(personId) ||
   !!p.faces?.some((f) => f.personId === personId);
 
+// Value of the person filter that opens the "Tuntemattomia henkilöitä" folder.
+export const UNKNOWN_PERSONS = "unknown";
+
+// Photos with nobody identified in them. A photo that went through the face
+// tagger and has no faces at all (a landscape, a building) is not a picture of
+// unknown people, so it stays in the main gallery.
+export const hasUnknownPersons = (p: Photo) =>
+  !p.personIds?.length &&
+  !p.faces?.some((f) => f.personId) &&
+  !(p.facesReviewed && !p.faces?.length);
+
 // Oldest first; photos without a year last.
 export function sortGallery(photos: Photo[]): Photo[] {
   return [...photos].sort(
@@ -53,8 +64,14 @@ export function sortGallery(photos: Photo[]): Photo[] {
 
 export function filterPhotos(photos: Photo[], f: GalleryFilter): Photo[] {
   const tokens = f.q ? tokensOf(f.q) : [];
+  // The plain gallery leaves the unknown-persons folder out; any filter or
+  // search looks through everything.
+  const plain = !isFiltered(f);
   return photos.filter((p) => {
-    if (f.person && !inPhoto(p, f.person)) return false;
+    if (plain && hasUnknownPersons(p)) return false;
+    if (f.person === UNKNOWN_PERSONS) {
+      if (!hasUnknownPersons(p)) return false;
+    } else if (f.person && !inPhoto(p, f.person)) return false;
     if (f.place && p.placeId !== f.place) return false;
     if (f.decade && decadeOf(p) !== f.decade) return false;
     if (

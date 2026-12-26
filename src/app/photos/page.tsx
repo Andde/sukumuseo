@@ -4,10 +4,12 @@ import {
   decadeOf,
   filterPhotos,
   filterQuery,
+  hasUnknownPersons,
   inPhoto,
   isFiltered,
   parseFilter,
   sortGallery,
+  UNKNOWN_PERSONS,
 } from "@/lib/gallery";
 import GalleryFilters, { type FilterOption } from "@/components/GalleryFilters";
 import PhotoCard from "@/components/PhotoCard";
@@ -17,6 +19,8 @@ export const metadata = {
 };
 
 export const dynamic = "force-dynamic";
+
+const UNKNOWN_LABEL = "Tuntemattomia henkilöitä";
 
 type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -34,14 +38,20 @@ export default async function PhotosPage({ searchParams }: PageProps) {
 
   // Filter choices come from the photos themselves, so every option leads to
   // at least one picture.
-  const personOptions: FilterOption[] = persons
-    .map((p) => ({
-      value: p.id,
-      label: p.fullName + (p.maidenName ? ` (o.s. ${p.maidenName})` : ""),
-      count: sorted.filter((ph) => inPhoto(ph, p.id)).length,
-    }))
-    .filter((o) => o.count > 0)
-    .sort((a, b) => a.label.localeCompare(b.label, "fi"));
+  const unknownCount = sorted.filter(hasUnknownPersons).length;
+  const personOptions: FilterOption[] = [
+    ...(unknownCount > 0
+      ? [{ value: UNKNOWN_PERSONS, label: UNKNOWN_LABEL, count: unknownCount }]
+      : []),
+    ...persons
+      .map((p) => ({
+        value: p.id,
+        label: p.fullName + (p.maidenName ? ` (o.s. ${p.maidenName})` : ""),
+        count: sorted.filter((ph) => inPhoto(ph, p.id)).length,
+      }))
+      .filter((o) => o.count > 0)
+      .sort((a, b) => a.label.localeCompare(b.label, "fi")),
+  ];
   const placeOptions: FilterOption[] = places
     .map((p) => ({
       value: p.id,
@@ -84,8 +94,17 @@ export default async function PhotosPage({ searchParams }: PageProps) {
         <span aria-live="polite">
           {isFiltered(filter)
             ? `${photos.length} / ${sorted.length} kuvaa`
-            : `${sorted.length} kuvaa`}
+            : `${photos.length} kuvaa`}
         </span>
+        {unknownCount > 0 && filter.person !== UNKNOWN_PERSONS && (
+          <Link
+            href={`/photos?person=${UNKNOWN_PERSONS}`}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--border)] bg-[color:var(--card)] px-3 py-1.5 text-[color:var(--foreground)] hover:border-[color:var(--accent)]"
+          >
+            <span aria-hidden="true">📁</span>
+            {UNKNOWN_LABEL} ({unknownCount})
+          </Link>
+        )}
         {isFiltered(filter) && (
           <Link
             href="/photos"

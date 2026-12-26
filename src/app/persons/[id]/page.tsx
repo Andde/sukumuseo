@@ -195,12 +195,6 @@ export default async function PersonPage({ params }: PageProps) {
             >
               Esivanhemmat →
             </Link>
-            <Link
-              href={`/relation?a=${person.id}`}
-              className="text-[color:var(--accent)] hover:underline"
-            >
-              Miten olemme sukua? →
-            </Link>
             <PrintButton />
           </div>
         </div>

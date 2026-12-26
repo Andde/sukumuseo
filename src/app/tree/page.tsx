@@ -60,9 +60,6 @@ export default async function TreePage({ searchParams }: PageProps) {
           </span>
         </h1>
         <span className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm print:hidden">
-          <Link href="/relation" className="text-[color:var(--accent)] hover:underline">
-            Sukulaisuuslaskuri →
-          </Link>
           {rootId && <PrintButton />}
         </span>
       </div>

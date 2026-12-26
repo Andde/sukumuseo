@@ -9,7 +9,6 @@ const links = [
   { href: "/tree", label: "Sukupuu" },
   { href: "/photos", label: "Kuvat" },
   { href: "/stories", label: "Historia" },
-  { href: "/timeline", label: "Aikajana" },
   { href: "/places", label: "Paikat" },
 ];
 
