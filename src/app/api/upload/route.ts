@@ -15,7 +15,8 @@ import {
   writePhotos,
   writePlaces,
 } from "@/lib/storage";
-import type { Person, Photo, Place } from "@/lib/types";
+import { makePerson } from "@/lib/newPerson";
+import type { Photo, Place } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -181,13 +182,6 @@ function parsePersonName(raw: string): { name: string; maidenName?: string } {
   const m = /^(.*?)\s*\(\s*(?:o\.?\s?s\.?|omaa sukua)\s+([^)]+?)\s*\)\s*$/i.exec(raw);
   if (!m) return { name: raw.trim() };
   return { name: m[1].trim(), maidenName: m[2].trim() || undefined };
-}
-
-function makePerson(id: string, fullName: string, maidenName?: string): Person {
-  const parts = fullName.split(/\s+/);
-  const lastName = parts.length > 1 ? parts[parts.length - 1] : "";
-  const firstName = parts.length > 1 ? parts.slice(0, -1).join(" ") : parts[0];
-  return { id, firstName, lastName, fullName, maidenName };
 }
 
 function splitCsv(v: FormDataEntryValue | null): string[] {

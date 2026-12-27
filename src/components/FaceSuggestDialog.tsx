@@ -23,7 +23,6 @@ export default function FaceSuggestDialog({
 }) {
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<SearchPerson | null>(null);
-  const [freeName, setFreeName] = useState("");
   const [sender, setSender] = useState("");
   const [website, setWebsite] = useState(""); // honeypot
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
@@ -37,7 +36,9 @@ export default function FaceSuggestDialog({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const proposed = picked?.name ?? freeName.trim();
+  // One field: a person picked from the list, or else the typed name, which
+  // the admin turns into a new person when accepting.
+  const proposed = picked?.name ?? query.trim();
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -54,7 +55,7 @@ export default function FaceSuggestDialog({
           targetLabel: photoLabel,
           message: picked
             ? `Kuvan kasvoille ehdotettu henkilöä: ${picked.name}`
-            : `Kuvan kasvoille ehdotettu nimeä: ${proposed}`,
+            : `Kuvan kasvoille ehdotettu uutta henkilöä (ei suvun listassa): ${proposed}`,
           name: sender,
           website,
           face: {
@@ -109,12 +110,11 @@ export default function FaceSuggestDialog({
           <form onSubmit={send} className="grid gap-4">
             <h2 className="text-lg font-semibold">Kuka tämä on?</h2>
             <p className="text-[color:var(--muted)]">
-              Tunnetko kuvan henkilön? Valitse hänet listasta tai kirjoita nimi.
-              Ylläpito tarkistaa ehdotuksen ennen kuin mitään muuttuu.
+              Tunnetko kuvan henkilön? Ylläpito tarkistaa ehdotuksen ennen kuin mitään muuttuu.
             </p>
 
             <div className="grid gap-1">
-              <span className="font-medium">Henkilö suvusta</span>
+              <span className="font-medium">Kuka kuvassa on?</span>
               {picked ? (
                 <div className="flex items-center justify-between gap-2 rounded-md border border-[color:var(--accent)] px-3 py-2">
                   <span>
@@ -135,38 +135,24 @@ export default function FaceSuggestDialog({
                   </button>
                 </div>
               ) : (
-                <PersonCombobox
-                  id="face-suggest-person"
-                  persons={persons}
-                  query={query}
-                  onQueryChange={(q) => {
-                    setQuery(q);
-                    if (q.trim()) setFreeName("");
-                  }}
-                  onPick={(p) => {
-                    setPicked(p);
-                    setFreeName("");
-                  }}
-                  className={inputCls}
-                />
+                <>
+                  <PersonCombobox
+                    id="face-suggest-person"
+                    persons={persons}
+                    query={query}
+                    onQueryChange={setQuery}
+                    onPick={setPicked}
+                    placeholder="Kirjoita nimi…"
+                    emptyText="Ei löydy suvun listasta. Voit lähettää nimen silti."
+                    className={inputCls}
+                  />
+                  <span className="text-[color:var(--muted)]">
+                    Valitse henkilö listasta. Jos häntä ei löydy suvusta, kirjoita koko nimi:
+                    ylläpito lisää hänet uutena henkilönä.
+                  </span>
+                </>
               )}
             </div>
-
-            {!picked && (
-              <label className="grid gap-1">
-                <span className="font-medium">
-                  Ei listassa? Kirjoita nimi{" "}
-                  <span className="font-normal text-[color:var(--muted)]">(vapaaehtoinen)</span>
-                </span>
-                <input
-                  type="text"
-                  maxLength={100}
-                  value={freeName}
-                  onChange={(e) => setFreeName(e.target.value)}
-                  className={inputCls}
-                />
-              </label>
-            )}
 
             <label className="grid gap-1">
               <span className="text-[color:var(--muted)]">

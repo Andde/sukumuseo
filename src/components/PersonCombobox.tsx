@@ -23,6 +23,7 @@ export default function PersonCombobox({
   onBlur,
   placeholder = "Hae henkilöä nimellä…",
   label = "Hae henkilöä",
+  emptyText = "Ei hakutuloksia.",
   className = "",
 }: {
   id: string;
@@ -33,6 +34,7 @@ export default function PersonCombobox({
   onBlur?: () => void;
   placeholder?: string;
   label?: string;
+  emptyText?: string;
   className?: string;
 }) {
   const [cursor, setCursor] = useState(0);
@@ -113,7 +115,7 @@ export default function PersonCombobox({
         >
           {rows.length === 0 ? (
             <li className="px-4 py-3 text-sm text-[color:var(--muted)]">
-              Ei hakutuloksia.
+              {emptyText}
             </li>
           ) : (
             rows.map((p, i) => (

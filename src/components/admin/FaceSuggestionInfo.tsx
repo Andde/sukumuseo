@@ -65,23 +65,28 @@ export default function FaceSuggestionInfo({
           </p>
         ) : (
           <p>
-            Ehdotettu nimi (ei suvun listassa):{" "}
+            Ehdotettu uusi henkilö (ei suvun listassa):{" "}
             <span className="font-medium">{face.name}</span>
           </p>
         )}
-        {face.personId && status === "new" && (
+        {(face.personId || face.name) && status === "new" && (
           <button
             type="button"
             onClick={accept}
             disabled={busy}
             className="mt-2 rounded-md bg-[color:var(--accent)] px-3 py-1.5 text-white disabled:opacity-60"
           >
-            {busy ? "Merkitään…" : "Hyväksy ja merkitse kuvaan"}
+            {busy
+              ? "Merkitään…"
+              : face.personId
+                ? "Hyväksy ja merkitse kuvaan"
+                : "Luo uusi henkilö ja merkitse kuvaan"}
           </button>
         )}
         {!face.personId && status === "new" && (
           <p className="mt-1 text-xs text-[color:var(--muted)]">
-            Lisää henkilö ensin sukuun ja merkitse hänet kuvaan kasvojen merkinnässä.
+            Luo henkilön nimellä uuden henkilön ilman muita tietoja. Jos hän on jo
+            suvussa, merkitse hänet kuvaan kasvojen merkinnässä.
           </p>
         )}
         {error && (

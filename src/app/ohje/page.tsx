@@ -194,11 +194,13 @@ export default function HelpPage() {
             Paina nimeä, niin pääset henkilön sivulle.
           </li>
           <li>
-            Jos kuvassa on kasvoja, joiden nimeä ei vielä tiedetä, näet ne
-            painettuasi <strong>👤 Tunnetko kuvan henkilöt?</strong>. Paina
-            katkoviivalla merkittyä kasvoa, valitse henkilö listasta tai
-            kirjoita nimi ja paina <strong>Lähetä ehdotus</strong>. Ylläpito
-            tarkistaa ehdotuksen ennen kuin mitään muuttuu. Ehdotus on aina
+            Jos tunnet kuvan henkilön, paina{" "}
+            <strong>👤 Tunnetko kuvan henkilöt?</strong>. Napauta sitten
+            henkilön kasvoja kuvassa (tai rajaa ne vetämällä). Kirjoita nimi
+            ja valitse henkilö listasta. Jos häntä ei löydy suvusta, kirjoita
+            koko nimi, niin ylläpito lisää hänet uutena henkilönä. Paina
+            lopuksi <strong>Lähetä ehdotus</strong>. Ylläpito tarkistaa
+            ehdotuksen ennen kuin mitään muuttuu. Ehdotus on aina
             vapaaehtoinen.
           </li>
           <li>
