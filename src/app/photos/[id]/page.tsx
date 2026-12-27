@@ -160,7 +160,7 @@ export default async function PhotoPage({ params, searchParams }: PageProps) {
               faces={faces}
               unknownFaces={unknownFaces}
               suggest={
-                unknownFaces.length
+                !doc
                   ? {
                       photoId: photo.id,
                       label: photo.title || "Kuva",

@@ -48,20 +48,19 @@ export async function POST(_req: NextRequest, { params }: Ctx) {
       Math.abs(f.w - face!.w) < TOLERANCE &&
       Math.abs(f.h - face!.h) < TOLERANCE,
   );
-  if (fi === -1) {
-    return NextResponse.json(
-      { error: "Kasvolaatikkoa ei löydy: kuvan kasvoja on muokattu. Merkitse nimi käsin." },
-      { status: 409 },
-    );
-  }
-  if (photo.faces![fi].personId) {
+  if (fi !== -1 && photo.faces![fi].personId) {
     return NextResponse.json(
       { error: "Näille kasvoille on jo annettu nimi." },
       { status: 409 },
     );
   }
 
-  const faces = photo.faces!.map((f, i) => (i === fi ? { ...f, personId } : f));
+  // No matching box: the visitor marked the face themselves, so the box is
+  // added to the photo together with the name.
+  const faces =
+    fi === -1
+      ? [...(photo.faces ?? []), { x: face.x, y: face.y, w: face.w, h: face.h, personId }]
+      : photo.faces!.map((f, i) => (i === fi ? { ...f, personId } : f));
   const personIds = [...new Set([...(photo.personIds ?? []), personId])];
   photos[idx] = { ...photo, faces, personIds };
   await writePhotos(photos);
