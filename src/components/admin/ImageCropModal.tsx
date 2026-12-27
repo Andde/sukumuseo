@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 
 type Crop = { x: number; y: number; w: number; h: number };
+// What was done to the picture, so face boxes drawn on the old one can follow:
+// first `turns` quarter turns clockwise, then the `crop` of the turned picture.
+export type CropInfo = { turns: number; crop: Crop };
 type Mode =
   | { kind: "new"; sx: number; sy: number }
   | { kind: "move"; sx: number; sy: number; crop: Crop }
@@ -33,12 +36,14 @@ export default function ImageCropModal({
   onCancel,
 }: {
   file: File;
-  onApply: (file: File) => void;
+  onApply: (file: File, info: CropInfo) => void;
   onCancel: () => void;
 }) {
   // `work` is the file being cropped; turning replaces it with a rotated copy.
   const [work, setWork] = useState<File>(file);
   const [turned, setTurned] = useState(false);
+  // Net quarter turns clockwise (counter-clockwise turns count negative).
+  const [turns, setTurns] = useState(0);
   const [crop, setCrop] = useState<Crop>(FULL);
   const [loadState, setLoadState] = useState<"loading" | "ok" | "error">("loading");
   const [dims, setDims] = useState<{ w: number; h: number } | null>(null);
@@ -151,6 +156,7 @@ export default function ImageCropModal({
       setLoadState("loading");
       setCrop(FULL);
       setTurned(true);
+      setTurns((t) => (t + (clockwise ? 1 : 3)) % 4);
       setWork(next);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -177,7 +183,7 @@ export default function ImageCropModal({
       canvas.width = sw;
       canvas.height = sh;
       canvas.getContext("2d")!.drawImage(el, sx, sy, sw, sh, 0, 0, sw, sh);
-      onApply(await toFile(canvas, file));
+      onApply(await toFile(canvas, file), { turns, crop });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setBusy(false);

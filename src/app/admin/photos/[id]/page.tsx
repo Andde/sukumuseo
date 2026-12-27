@@ -8,9 +8,10 @@ import {
 } from "@/lib/data";
 import { formatLifeSpan, formatMaidenName } from "@/lib/format";
 import { isFaceTagged } from "@/lib/photoStatus";
-import { readSuggestions } from "@/lib/storage";
+import { directUploadMode, readSuggestions } from "@/lib/storage";
 import { portraitMap } from "@/lib/portrait";
 import FaceTagger from "@/components/admin/FaceTagger";
+import PhotoCropper from "@/components/admin/PhotoCropper";
 import PhotoEnhancer from "@/components/admin/PhotoEnhancer";
 import PhotoDetails from "@/components/admin/PhotoDetails";
 import PhotoDeleteButton from "@/components/admin/PhotoDeleteButton";
@@ -125,6 +126,7 @@ export default async function AdminPhotoPage({ params }: PageProps) {
 
       <div className="mt-6">
         <FaceTagger
+          key={photo.imageUrl}
           photoId={photo.id}
           imageUrl={photo.imageUrl}
           initialFaces={photo.faces ?? []}
@@ -137,6 +139,16 @@ export default async function AdminPhotoPage({ params }: PageProps) {
         <PhotoDetails
           photo={photo}
           places={places.map((p) => ({ id: p.id, name: p.name }))}
+        />
+      </div>
+
+      <div className="mt-6">
+        <PhotoCropper
+          photoId={photo.id}
+          imageUrl={photo.imageUrl}
+          faces={photo.faces ?? []}
+          enhanced={!!photo.originalImageUrl}
+          mode={directUploadMode()}
         />
       </div>
 

@@ -4,7 +4,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { uploadPhotoFile, type UploadMode } from "@/lib/uploadClient";
 import type { KindValue } from "@/lib/photoKind";
+import { hashOfFile } from "@/lib/phashClient";
+import { findSimilar, type SimilarMatch } from "@/lib/similarClient";
 import ImageCropModal from "./ImageCropModal";
+import SimilarList from "./SimilarList";
 import WebcamCapture from "./WebcamCapture";
 
 type Option = { id: string; name: string };
@@ -30,6 +33,11 @@ export default function UploadForm({
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cropOpen, setCropOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Duplicate check: hash of the chosen picture and the stored photos that
+  // look the same. Uploading anyway needs a tick in the box.
+  const [hash, setHash] = useState<string>();
+  const [similar, setSimilar] = useState<SimilarMatch[]>([]);
+  const [uploadAnyway, setUploadAnyway] = useState(false);
   const previewUrl = useMemo(
     () => (file ? URL.createObjectURL(file) : null),
     [file],
@@ -40,6 +48,25 @@ export default function UploadForm({
     };
   }, [previewUrl]);
 
+  useEffect(() => {
+    let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setHash(undefined);
+    setSimilar([]);
+    setUploadAnyway(false);
+    if (!file) return;
+    void (async () => {
+      const h = await hashOfFile(file);
+      if (cancelled || !h) return;
+      setHash(h);
+      const [found] = await findSimilar([h]);
+      if (!cancelled) setSimilar(found ?? []);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [file]);
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -47,7 +74,12 @@ export default function UploadForm({
       setError("Valitse kuvatiedosto tai ota kuva kameralla.");
       return;
     }
+    if (similar.length && !uploadAnyway) {
+      setError("Kuva näyttää olevan jo sivustolla. Ruksaa \"Lataa silti\" tai valitse toinen kuva.");
+      return;
+    }
     const fields: Record<string, string> = {
+      hash: hash ?? "",
       title: title.trim(),
       description: description.trim(),
       year: year.trim(),
@@ -126,6 +158,23 @@ export default function UploadForm({
           </div>
         )}
       </div>
+
+      {similar.length > 0 && (
+        <div className="grid gap-2 rounded-md border border-amber-500/60 bg-amber-500/10 p-3 text-sm" role="alert">
+          <p className="font-medium">
+            Tämä kuva näyttää olevan jo sivustolla:
+          </p>
+          <SimilarList matches={similar} />
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={uploadAnyway}
+              onChange={(e) => setUploadAnyway(e.target.checked)}
+            />
+            Lataa silti
+          </label>
+        </div>
+      )}
 
       {cropOpen && file && (
         <ImageCropModal

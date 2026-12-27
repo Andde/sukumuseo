@@ -60,6 +60,12 @@ export default async function AdminPhotosPage({ searchParams }: PageProps) {
         <h1 className="text-3xl font-bold">Kuvat</h1>
         <div className="flex gap-2">
           <Link
+            href="/admin/photos/duplicates"
+            className="px-4 py-2 rounded-md border border-[color:var(--border)] text-sm hover:border-[color:var(--accent)]"
+          >
+            Kaksoiskappaleet
+          </Link>
+          <Link
             href="/admin/photos/bulk"
             className="px-4 py-2 rounded-md border border-[color:var(--border)] text-sm hover:border-[color:var(--accent)]"
           >

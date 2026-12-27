@@ -16,6 +16,8 @@ import {
   writePlaces,
 } from "@/lib/storage";
 import { makePerson } from "@/lib/newPerson";
+import { isHash } from "@/lib/phash";
+import { hashOfBuffer } from "@/lib/phashServer";
 import type { Photo, Place } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -74,6 +76,10 @@ async function handleUpload(req: NextRequest) {
   const id = nextPhotoId(photos);
   let imageUrl: string;
   let originalFilename: string;
+  // Picture hash for the duplicate check: computed here when the bytes pass
+  // through the server, otherwise the browser's.
+  const clientHash = form.get("hash");
+  let hash: string | undefined = isHash(clientHash) ? clientHash : undefined;
 
   if (blobPathname) {
     // Image is already in the private blob store; serve it via /api/files.
@@ -88,6 +94,7 @@ async function handleUpload(req: NextRequest) {
       EXT_BY_MIME[upload.type] || path.extname(upload.name).toLowerCase() || ".jpg";
     const filename = `${id}${ext}`;
     const buf = Buffer.from(await upload.arrayBuffer());
+    hash = (await hashOfBuffer(buf)) ?? hash;
     if (blobEnabled()) {
       const blob = await put(`photos/${filename}`, buf, {
         access: "private",
@@ -167,6 +174,7 @@ async function handleUpload(req: NextRequest) {
     personIds: personIds.length ? personIds : undefined,
     tags: tags.length ? tags : undefined,
     faces: [],
+    hash,
     kind: (["document", "obituary"] as const).find((k) => k === form.get("kind")),
   };
 

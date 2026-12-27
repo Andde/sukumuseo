@@ -6,6 +6,10 @@ import ImageCropModal from "@/components/admin/ImageCropModal";
 import PersonPicker from "@/components/admin/PersonPicker";
 import { makeFilenameParser, type PersonLite } from "@/lib/filenameInfo";
 import { registerPhoto, stagePhotoFile, type UploadMode } from "@/lib/uploadClient";
+import { DUPLICATE_MAX_DISTANCE, hashDistance } from "@/lib/phash";
+import { hashOfFile } from "@/lib/phashClient";
+import { findSimilar, type SimilarMatch } from "@/lib/similarClient";
+import SimilarList from "@/components/admin/SimilarList";
 import type { KindValue } from "@/lib/photoKind";
 
 type PersonOption = PersonLite & { detail: string };
@@ -31,6 +35,13 @@ type Row = {
   newNames: { name: string; on: boolean }[];
   addOpen: boolean;
   status: "ready" | "uploading" | "done" | "error";
+  // Duplicate check: picture hash, stored photos that look the same, or an
+  // earlier file of this batch that does. Such rows are left out of the upload
+  // unless "Lataa silti" is ticked.
+  hash?: string;
+  similar: SimilarMatch[];
+  inBatchWith?: string;
+  allowDup: boolean;
   error?: string;
   photoId?: string;
 };
@@ -59,6 +70,10 @@ export default function BulkUploadForm({
   const [cropKey, setCropKey] = useState<string | null>(null);
   const stopRef = useRef(false);
   const rowsRef = useRef<Row[]>([]);
+  // Hash and arrival order of each row, kept outside state so that files
+  // checked at the same moment still see each other.
+  const hashByKey = useRef(new Map<string, string>());
+  const seqByKey = useRef(new Map<string, number>());
   useEffect(() => {
     rowsRef.current = rows;
   }, [rows]);
@@ -124,9 +139,44 @@ export default function BulkUploadForm({
           newNames: info.newPeople.map((n) => ({ name: n.name, on: n.likely })),
           addOpen: false,
           status: "ready" as const,
+          similar: [],
+          allowDup: false,
         };
       });
     setRows((prev) => [...prev, ...fresh]);
+    for (const r of fresh) {
+      seqByKey.current.set(r.key, seqByKey.current.size);
+      void checkDuplicate(r.key, r.file);
+    }
+  }
+
+  // Hash the picture and look for the same one among stored photos and the
+  // other files of this batch.
+  async function checkDuplicate(key: string, file: File) {
+    const hash = await hashOfFile(file);
+    if (!hash) return;
+    hashByKey.current.set(key, hash);
+    const [similar] = await findSimilar([hash]);
+    // Only an earlier file counts as the original, so two identical files do
+    // not both get skipped.
+    const mySeq = seqByKey.current.get(key) ?? 0;
+    const twin = rowsRef.current.find((o) => {
+      const h = hashByKey.current.get(o.key);
+      return (
+        o.key !== key &&
+        h &&
+        o.status !== "done" &&
+        (seqByKey.current.get(o.key) ?? 0) < mySeq &&
+        hashDistance(h, hash) <= DUPLICATE_MAX_DISTANCE
+      );
+    });
+    setRows((prev) =>
+      prev.map((r) =>
+        r.key === key && r.file === file
+          ? { ...r, hash, similar: similar ?? [], inBatchWith: twin?.file.name, allowDup: false }
+          : r,
+      ),
+    );
   }
 
   function patch(key: string, change: Partial<Row> | ((r: Row) => Partial<Row>)) {
@@ -144,9 +194,19 @@ export default function BulkUploadForm({
       prev.map((r) => {
         if (r.key !== key) return r;
         URL.revokeObjectURL(r.previewUrl);
-        return { ...r, file, previewUrl: URL.createObjectURL(file) };
+        return {
+          ...r,
+          file,
+          previewUrl: URL.createObjectURL(file),
+          hash: undefined,
+          similar: [],
+          inBatchWith: undefined,
+          allowDup: false,
+        };
       }),
     );
+    hashByKey.current.delete(key);
+    void checkDuplicate(key, file);
   }
 
   function removeRow(key: string) {
@@ -173,6 +233,7 @@ export default function BulkUploadForm({
       .map((t) => t.trim())
       .filter(Boolean);
     return {
+      hash: r.hash ?? "",
       title: r.title.trim(),
       year: r.year.trim(),
       placeId: r.placeId || defaultPlace,
@@ -190,7 +251,7 @@ export default function BulkUploadForm({
   async function run() {
     stopRef.current = false;
     setRunning(true);
-    const queue = rowsRef.current.filter((r) => r.status !== "done");
+    const queue = rowsRef.current.filter((r) => r.status !== "done" && !isSkipped(r));
     let next = 0;
     let registerChain: Promise<unknown> = Promise.resolve();
 
@@ -230,12 +291,13 @@ export default function BulkUploadForm({
   const total = rows.length;
   const done = rows.filter((r) => r.status === "done").length;
   const failed = rows.filter((r) => r.status === "error").length;
-  const waiting = total - done;
+  const skipped = rows.filter((r) => r.status !== "done" && isSkipped(r)).length;
+  const waiting = total - done - skipped;
   const unresolved = rows.reduce(
     (n, r) => n + (r.status === "done" ? 0 : r.choices.filter((c) => !c.chosen).length),
     0,
   );
-  const allDone = total > 0 && done === total;
+  const allDone = done > 0 && waiting === 0;
 
   return (
     <div className="grid gap-5">
@@ -397,6 +459,11 @@ export default function BulkUploadForm({
                 <span className="font-medium text-green-600">
                   ✓ {done} kuvaa ladattu
                 </span>
+                {skipped > 0 && (
+                  <span className="text-xs text-amber-700 dark:text-amber-400">
+                    {skipped} kuvaa jätettiin lataamatta, koska ne ovat jo sivustolla.
+                  </span>
+                )}
                 {lastPhotoId && (
                   <Link
                     href={`/admin/photos/${lastPhotoId}`}
@@ -431,7 +498,7 @@ export default function BulkUploadForm({
                     ? `Ladataan… ${done}/${total}`
                     : done > 0 || failed > 0
                       ? `Lataa loput (${waiting})`
-                      : `Lataa ${total} kuvaa`}
+                      : `Lataa ${waiting} kuvaa`}
                 </button>
                 {running && (
                   <button
@@ -449,6 +516,7 @@ export default function BulkUploadForm({
                     {total} kuvaa
                     {done > 0 && ` · ${done} ladattu`}
                     {failed > 0 && ` · ${failed} epäonnistui`}
+                    {skipped > 0 && ` · ${skipped} ohitetaan (jo olemassa)`}
                   </span>
                 )}
                 {unresolved > 0 && !running && (
@@ -735,6 +803,31 @@ function RowCard({
           )}
         </div>
 
+        {(r.similar.length > 0 || r.inBatchWith) && r.status !== "done" && (
+          <div className="grid gap-1.5 rounded bg-amber-500/10 p-1.5 text-xs">
+            {r.similar.length > 0 && (
+              <>
+                <span className="font-medium">Näyttää olevan jo sivustolla:</span>
+                <SimilarList matches={r.similar} />
+              </>
+            )}
+            {r.inBatchWith && (
+              <span className="font-medium">
+                Sama kuva kuin tämän erän tiedosto {r.inBatchWith}.
+              </span>
+            )}
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={r.allowDup}
+                disabled={locked}
+                onChange={(e) => onPatch({ allowDup: e.target.checked })}
+              />
+              Lataa silti (muuten tämä kuva ohitetaan)
+            </label>
+          </div>
+        )}
+
         {(r.status === "uploading" || r.status === "done" || r.status === "error") && (
           <p className="text-xs">
             {r.status === "uploading" && "Ladataan…"}
@@ -759,6 +852,12 @@ function RowCard({
       </div>
     </li>
   );
+}
+
+// A row that looks like something already stored (or earlier in the batch) is
+// not uploaded unless the admin ticks "Lataa silti".
+function isSkipped(r: Row): boolean {
+  return (r.similar.length > 0 || !!r.inBatchWith) && !r.allowDup;
 }
 
 const inputCls =

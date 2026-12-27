@@ -337,6 +337,8 @@ export const readSettings = async (): Promise<SiteSettings> => {
 
 export const writePersons = (d: Person[]) => writeJson("persons", d);
 export const writePhotos = (d: Photo[]) => writeJson("photos", d);
+// For derived data (picture hashes): no undo entry per batch.
+export const writePhotosQuiet = (d: Photo[]) => writeJson("photos", d, { history: false });
 export const writePlaces = (d: Place[]) => writeJson("places", d);
 export const writeStories = (d: Story[]) => writeJson("stories", d);
 export const writeBranches = (d: FamilyBranch[]) => writeJson("branches", d);

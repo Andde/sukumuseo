@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isHash } from "@/lib/phash";
 import { readPhotos, writePhotos } from "@/lib/storage";
 import { deletePhotoEverywhere } from "@/lib/photoDelete";
 import type { FaceBox, Photo } from "@/lib/types";
@@ -20,6 +21,7 @@ type PatchBody = Partial<
     | "noPeople"
     | "imageUrl"
     | "originalImageUrl"
+    | "hash"
   >
 > & { kind?: "document" | "obituary" | "" };
 
@@ -65,6 +67,10 @@ async function patchPhoto(req: NextRequest, id: string) {
     if (v !== undefined && v !== "" && !isOwnImageUrl(v)) {
       return NextResponse.json({ error: "Virheellinen kuvan osoite." }, { status: 400 });
     }
+  }
+
+  if (patch.hash !== undefined && !isHash(patch.hash)) {
+    return NextResponse.json({ error: "Virheellinen kuvan tunniste." }, { status: 400 });
   }
 
   const rawYear = (patch as { year?: unknown }).year;

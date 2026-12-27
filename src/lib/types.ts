@@ -66,6 +66,11 @@ export type Photo = {
   // "obituary": a death notice (kuolinilmoitus). Treated like a document, but
   // listed in its own section on the History page.
   kind?: "document" | "obituary";
+  // Perceptual hash of the picture (see lib/phash.ts), used to warn about
+  // duplicates. Photos from before this existed get one from the duplicates page.
+  hash?: string;
+  // Photos the admin has confirmed are not duplicates of this one.
+  notDuplicateOf?: string[];
 };
 
 export type Place = {
