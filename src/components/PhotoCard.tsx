@@ -18,14 +18,17 @@ export default function PhotoCard({
       className="group block rounded-md border border-[color:var(--border)] bg-[color:var(--card)] overflow-hidden hover:shadow-md transition-shadow"
     >
       {photo.imageUrl ? (
+        // The whole picture is shown (object-contain) in a 4:3 frame, so old
+        // portraits and group photos are never cropped.
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={thumbOf(photo)}
           alt={photo.title}
-          className="aspect-square w-full object-cover"
+          loading="lazy"
+          className="aspect-[4/3] w-full object-contain bg-[color:var(--border)]/30"
         />
       ) : (
-        <PhotoPlaceholder label={photo.title} aspect="square" />
+        <PhotoPlaceholder label={photo.title} aspect="landscape" />
       )}
       <div className="p-3">
         <h3 className="font-medium text-sm group-hover:text-[color:var(--accent)]">

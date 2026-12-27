@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readPhotos, writePhotos } from "@/lib/storage";
+import { deletePhotoEverywhere } from "@/lib/photoDelete";
 import type { FaceBox, Photo } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -30,6 +31,23 @@ export async function PATCH(
     return await patchPhoto(req, id);
   } catch (err) {
     console.error("photo patch failed", err);
+    const message = err instanceof Error ? err.message : String(err);
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+export async function DELETE(
+  _req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  try {
+    if (!(await deletePhotoEverywhere(id))) {
+      return NextResponse.json({ error: "not found" }, { status: 404 });
+    }
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    console.error("photo delete failed", err);
     const message = err instanceof Error ? err.message : String(err);
     return NextResponse.json({ error: message }, { status: 500 });
   }

@@ -12,6 +12,7 @@ import { portraitMap } from "@/lib/portrait";
 import FaceTagger from "@/components/admin/FaceTagger";
 import PhotoEnhancer from "@/components/admin/PhotoEnhancer";
 import PhotoDetails from "@/components/admin/PhotoDetails";
+import PhotoDeleteButton from "@/components/admin/PhotoDeleteButton";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Merkitse kasvot · Ylläpito" };
@@ -95,6 +96,9 @@ export default async function AdminPhotoPage({ params }: PageProps) {
         />
       </div>
 
+      <div className="mt-6">
+        <PhotoDeleteButton photoId={photo.id} title={photo.title} />
+      </div>
     </div>
   );
 }
