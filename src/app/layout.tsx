@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import AdminNotice from "@/components/AdminNotice";
+import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: "Timovaaran Hirvosten sukumuseo",
@@ -20,6 +22,9 @@ export default function RootLayout({
         <a href="#sisalto" className="skip-link">
           Siirry sisältöön
         </a>
+        <Suspense fallback={null}>
+          <AdminNotice />
+        </Suspense>
         <Navbar />
         <main id="sisalto" className="flex-1">{children}</main>
         <Footer />
