@@ -6,6 +6,7 @@ import ImageCropModal from "@/components/admin/ImageCropModal";
 import PersonPicker from "@/components/admin/PersonPicker";
 import { makeFilenameParser, type PersonLite } from "@/lib/filenameInfo";
 import { registerPhoto, stagePhotoFile, type UploadMode } from "@/lib/uploadClient";
+import type { KindValue } from "@/lib/photoKind";
 
 type PersonOption = PersonLite & { detail: string };
 type Option = { id: string; name: string };
@@ -21,7 +22,7 @@ type Row = {
   placeOpen: boolean;
   placeSuggestions: string[];
   tags: string;
-  isDoc: boolean;
+  kind: KindValue;
   // People who are certainly the ones named in the file name.
   picked: string[];
   // Namesakes: the file name matches several people, the user chooses.
@@ -117,7 +118,7 @@ export default function BulkUploadForm({
           placeOpen: false,
           placeSuggestions: info.newPlaceSuggestions,
           tags: info.tags.join(", "),
-          isDoc: info.document,
+          kind: info.obituary ? "obituary" : info.document ? "document" : "",
           picked,
           choices,
           newNames: info.newPeople.map((n) => ({ name: n.name, on: n.likely })),
@@ -182,7 +183,7 @@ export default function BulkUploadForm({
         .map((n) => n.name.trim().replace(/,/g, " "))
         .join(","),
       tags: [...new Set(tagList)].join(","),
-      kind: r.isDoc ? "document" : "",
+      kind: r.kind,
     };
   }
 
@@ -309,7 +310,7 @@ export default function BulkUploadForm({
                   type="button"
                   onClick={() =>
                     setRows((prev) =>
-                      prev.map((r) => (r.status === "done" ? r : { ...r, isDoc: true })),
+                      prev.map((r) => (r.status === "done" ? r : { ...r, kind: "document" })),
                     )
                   }
                   className="rounded-md border border-[color:var(--border)] px-3 py-1.5 hover:border-[color:var(--accent)]"
@@ -697,15 +698,17 @@ function RowCard({
             aria-label="Aiheet"
             className={`${inputCls} w-36`}
           />
-          <label className="flex items-center gap-1 text-xs">
-            <input
-              type="checkbox"
-              checked={r.isDoc}
-              disabled={locked}
-              onChange={(e) => onPatch({ isDoc: e.target.checked })}
-            />
-            asiakirja
-          </label>
+          <select
+            value={r.kind}
+            disabled={locked}
+            onChange={(e) => onPatch({ kind: e.target.value as KindValue })}
+            aria-label="Kuvan laji"
+            className={`${inputCls} w-32`}
+          >
+            <option value="">valokuva</option>
+            <option value="document">asiakirja</option>
+            <option value="obituary">kuolinilmoitus</option>
+          </select>
           {!locked && !r.placeOpen && !r.newPlace && (
             <button
               type="button"

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { uploadPhotoFile, type UploadMode } from "@/lib/uploadClient";
+import type { KindValue } from "@/lib/photoKind";
 import ImageCropModal from "./ImageCropModal";
 import WebcamCapture from "./WebcamCapture";
 
@@ -23,7 +24,7 @@ export default function UploadForm({
   const [placeId, setPlaceId] = useState("");
   const [newPlaceName, setNewPlaceName] = useState("");
   const [tags, setTags] = useState("");
-  const [isDoc, setIsDoc] = useState(false);
+  const [kind, setKind] = useState<KindValue>("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -53,7 +54,7 @@ export default function UploadForm({
       placeId,
       newPlaceName: newPlaceName.trim(),
       tags: tags.trim(),
-      kind: isDoc ? "document" : "",
+      kind,
     };
 
     setBusy(true);
@@ -206,19 +207,20 @@ export default function UploadForm({
         />
       </label>
 
-      <label className="flex items-start gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={isDoc}
-          onChange={(e) => setIsDoc(e.target.checked)}
-          className="mt-1"
-        />
-        <span>
-          <span className="font-medium">Tämä on asiakirja</span>
-          <span className="block text-xs text-[color:var(--muted)]">
-            Perhekuntalehti, kirje, lehtileike tms. Näytetään Historia-sivulla
-            eikä kuvagalleriassa.
-          </span>
+      <label className="grid gap-1 text-sm">
+        <span className="font-medium">Kuvan laji</span>
+        <select
+          value={kind}
+          onChange={(e) => setKind(e.target.value as KindValue)}
+          className="px-3 py-2 rounded-md border border-[color:var(--border)] bg-[color:var(--background)] text-sm"
+        >
+          <option value="">Valokuva</option>
+          <option value="document">Asiakirja (perhekuntalehti, kirje, lehtileike)</option>
+          <option value="obituary">Kuolinilmoitus</option>
+        </select>
+        <span className="text-xs text-[color:var(--muted)]">
+          Asiakirjat ja kuolinilmoitukset näytetään Historia-sivulla eivätkä
+          kuvagalleriassa.
         </span>
       </label>
 

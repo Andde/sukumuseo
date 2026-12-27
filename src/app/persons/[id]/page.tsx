@@ -21,6 +21,7 @@ import PhotoCrop from "@/components/PhotoCrop";
 import PersonPlaceholder from "@/components/PersonPlaceholder";
 import DocumentCard from "@/components/DocumentCard";
 import PhotoCard from "@/components/PhotoCard";
+import { isObituary } from "@/lib/photoKind";
 
 export const dynamic = "force-dynamic";
 
@@ -230,11 +231,24 @@ export default async function PersonPage({ params }: PageProps) {
       )}
 
       {/* Kuvat */}
-      {documents.length > 0 && (
+      {documents.some((d) => !isObituary(d)) && (
         <section className="mt-10">
           <h2 className="text-xl font-semibold mb-4">Asiakirjat</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {documents.map((d) => (
+            {documents
+              .filter((d) => !isObituary(d))
+              .map((d) => (
+                <DocumentCard key={d.id} photo={d} />
+              ))}
+          </div>
+        </section>
+      )}
+
+      {documents.some(isObituary) && (
+        <section className="mt-10">
+          <h2 className="text-xl font-semibold mb-4">Kuolinilmoitus</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {documents.filter(isObituary).map((d) => (
               <DocumentCard key={d.id} photo={d} />
             ))}
           </div>

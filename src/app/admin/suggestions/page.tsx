@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { readSuggestions } from "@/lib/storage";
+import { readPhotos, readSuggestions } from "@/lib/storage";
 import SuggestionActions from "@/components/admin/SuggestionActions";
+import FaceSuggestionInfo from "@/components/admin/FaceSuggestionInfo";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Ehdotukset · Ylläpito" };
@@ -17,6 +18,9 @@ const ADMIN = { person: "persons", photo: "photos", place: "places", story: "sto
 export default async function SuggestionsPage() {
   const items = [...(await readSuggestions())].sort((a, b) =>
     b.createdAt.localeCompare(a.createdAt),
+  );
+  const imageOf = new Map(
+    (await readPhotos().catch(() => [])).map((p) => [p.id, p.imageUrl] as const),
   );
   const fresh = items.filter((s) => s.status === "new");
   const done = items.filter((s) => s.status === "done");
@@ -42,6 +46,14 @@ export default async function SuggestionsPage() {
           </time>
         </div>
         <p className="mt-2 whitespace-pre-line">{s.message}</p>
+        {s.face && (
+          <FaceSuggestionInfo
+            suggestionId={s.id}
+            face={s.face}
+            imageUrl={s.targetId ? imageOf.get(s.targetId) : undefined}
+            status={s.status}
+          />
+        )}
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
           {pub && (
             <Link href={pub} className="text-[color:var(--accent)] hover:underline">

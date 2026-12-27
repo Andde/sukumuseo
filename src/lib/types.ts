@@ -63,7 +63,9 @@ export type Photo = {
   noPeople?: boolean;
   // "document": a family sheet, letter or clipping. Shown on the History page
   // instead of the photo gallery. Absent for ordinary photos.
-  kind?: "document";
+  // "obituary": a death notice (kuolinilmoitus). Treated like a document, but
+  // listed in its own section on the History page.
+  kind?: "document" | "obituary";
 };
 
 export type Place = {
@@ -112,5 +114,9 @@ export type Suggestion = {
   targetLabel?: string;
   message: string;
   name?: string;
+  // Optional: a proposal for who is in one face box of a photo. `personId` is
+  // set when the visitor picked a known person, otherwise `name` holds free
+  // text. The admin can accept the former with one click.
+  face?: { x: number; y: number; w: number; h: number; personId?: string; name?: string };
   status: "new" | "done";
 };

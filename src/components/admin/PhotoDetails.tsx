@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { DOCUMENT_TAG, isDocument } from "@/lib/photoKind";
+import { DOCUMENT_TAG, kindOf, type KindValue } from "@/lib/photoKind";
 import type { Photo } from "@/lib/types";
 
 type Option = { id: string; name: string };
@@ -22,7 +22,8 @@ export default function PhotoDetails({
   const [year, setYear] = useState(photo.year?.toString() ?? "");
   const [placeId, setPlaceId] = useState(photo.placeId ?? "");
   const [tags, setTags] = useState((photo.tags ?? []).join(", "));
-  const [doc, setDoc] = useState(isDocument(photo));
+  const [kind, setKind] = useState<KindValue>(kindOf(photo));
+  const doc = kind !== "";
   const [noPeople, setNoPeople] = useState(!!photo.noPeople);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -42,7 +43,7 @@ export default function PhotoDetails({
           description,
           year: year.trim() ? Number(year) : null,
           placeId,
-          kind: doc ? "document" : "",
+          kind,
           noPeople,
           tags: tags
             .split(",")
@@ -157,22 +158,23 @@ export default function PhotoDetails({
         />
       </label>
 
-      <label className="flex items-start gap-2">
-        <input
-          type="checkbox"
-          checked={doc}
+      <label className="grid gap-1">
+        <span className="font-medium">Kuvan laji</span>
+        <select
+          value={kind}
           onChange={(e) => {
-            setDoc(e.target.checked);
+            setKind(e.target.value as KindValue);
             touch();
           }}
-          className="mt-1"
-        />
-        <span>
-          <span className="font-medium">Asiakirja</span>
-          <span className="block text-xs text-[color:var(--muted)]">
-            Perhekuntalehti, kirje, lehtileike tms. Näytetään Historia-sivulla
-            eikä kuvagalleriassa.
-          </span>
+          className={inputCls}
+        >
+          <option value="">Valokuva</option>
+          <option value="document">Asiakirja (perhekuntalehti, kirje, lehtileike)</option>
+          <option value="obituary">Kuolinilmoitus</option>
+        </select>
+        <span className="text-xs text-[color:var(--muted)]">
+          Asiakirjat ja kuolinilmoitukset näytetään Historia-sivulla eivätkä
+          kuvagalleriassa.
         </span>
       </label>
 

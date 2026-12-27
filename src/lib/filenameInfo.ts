@@ -35,6 +35,8 @@ export type FilenameInfo = {
   tags: string[];
   // The name suggests a document (family sheet, letter, ...), not a snapshot.
   document: boolean;
+  // The name suggests a death notice.
+  obituary: boolean;
 };
 
 type Word = { raw: string; n: string };
@@ -55,8 +57,11 @@ export const norm = (s: string): string =>
 // Stems of words that mark a document rather than a snapshot.
 const DOCUMENT_STEMS = [
   "perhekunta", "kirje", "lehtileike", "asiakirja", "poytakirja",
-  "rippikirja", "testamentti", "todistus", "muistiinpano", "kuolinilmoitus",
+  "rippikirja", "testamentti", "todistus", "muistiinpano",
 ];
+
+// Stems of words that mark a death notice.
+const OBITUARY_STEMS = ["kuolinilmoitus", "kuolintiedote", "muistokirjoitus"];
 
 const isCapitalized = (w: string) => /^\p{Lu}/u.test(w);
 const YEAR = /(?<!\d)(1[6-9]\d{2}|20[0-2]\d)(?!\d)/;
@@ -240,6 +245,7 @@ export function makeFilenameParser(vocab: Vocabulary) {
       newPlaceSuggestions: newPlaceSuggestions.slice(0, 3),
       tags,
       document: DOCUMENT_STEMS.some((s) => norm(base).includes(s)),
+      obituary: OBITUARY_STEMS.some((s) => norm(base).includes(s)),
     };
   };
 }

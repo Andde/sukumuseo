@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getPhotos } from "@/lib/data";
-import { isDocument } from "@/lib/photoKind";
+import { isDocument, isObituary } from "@/lib/photoKind";
 import { thumbOf } from "@/lib/photoUrl";
 import { isFaceTagged, needsNaming } from "@/lib/photoStatus";
 import { hasUnknownPersons } from "@/lib/gallery";
@@ -17,6 +17,7 @@ const FILTERS = [
   { key: "unenhanced", label: "Parantamatta" },
   { key: "enhanced", label: "Parannetut" },
   { key: "documents", label: "Asiakirjat" },
+  { key: "obituaries", label: "Kuolinilmoitukset" },
 ] as const;
 type Filter = (typeof FILTERS)[number]["key"];
 
@@ -27,7 +28,8 @@ const match: Record<Filter, (p: Photo) => boolean> = {
   untagged: (p) => !isFaceTagged(p) || needsNaming(p),
   unenhanced: (p) => !p.originalImageUrl,
   enhanced: (p) => !!p.originalImageUrl,
-  documents: (p) => isDocument(p),
+  documents: (p) => isDocument(p) && !isObituary(p),
+  obituaries: (p) => isObituary(p),
 };
 
 type PageProps = { searchParams: Promise<{ filter?: string }> };
@@ -131,7 +133,11 @@ export default async function AdminPhotosPage({ searchParams }: PageProps) {
                     {!!p.personIds?.length && (
                       <Chip ok>{p.personIds.length} henkilöä</Chip>
                     )}
-                    {isDocument(p) && <Chip ok>asiakirja</Chip>}
+                    {isObituary(p) ? (
+                      <Chip ok>kuolinilmoitus</Chip>
+                    ) : (
+                      isDocument(p) && <Chip ok>asiakirja</Chip>
+                    )}
                     {p.originalImageUrl && <Chip ok>parannettu</Chip>}
                   </div>
                 </div>

@@ -1,4 +1,5 @@
 import { getDocuments, getStories, getPhotos } from "@/lib/data";
+import { isObituary } from "@/lib/photoKind";
 import { coverMap } from "@/lib/portrait";
 import DocumentCard from "@/components/DocumentCard";
 import StoryCard from "@/components/StoryCard";
@@ -15,9 +16,10 @@ export default async function StoriesPage() {
     getPhotos(),
     getDocuments(),
   ]);
-  const sortedDocuments = [...documents].sort(
-    (a, b) => (a.year ?? 9999) - (b.year ?? 9999) || a.title.localeCompare(b.title, "fi"),
-  );
+  const byYear = (a: (typeof documents)[number], b: (typeof documents)[number]) =>
+    (a.year ?? 9999) - (b.year ?? 9999) || a.title.localeCompare(b.title, "fi");
+  const sortedDocuments = documents.filter((d) => !isObituary(d)).sort(byYear);
+  const obituaries = documents.filter(isObituary).sort(byYear);
   const stories = [...allStories].sort(
     (a, b) => (a.yearFrom ?? 0) - (b.yearFrom ?? 0),
   );
@@ -43,6 +45,20 @@ export default async function StoriesPage() {
           </p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {sortedDocuments.map((d) => (
+              <DocumentCard key={d.id} photo={d} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {obituaries.length > 0 && (
+        <section id="kuolinilmoitukset" className="mt-14 scroll-mt-6">
+          <h2 className="text-2xl font-semibold mb-2">Kuolinilmoitukset</h2>
+          <p className="text-[color:var(--muted)] mb-6">
+            Lehdissä julkaistuja ja muita kuolinilmoituksia suvun jäsenistä.
+          </p>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {obituaries.map((d) => (
               <DocumentCard key={d.id} photo={d} />
             ))}
           </div>

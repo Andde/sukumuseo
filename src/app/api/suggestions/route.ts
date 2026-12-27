@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   assertWritable,
   nextSuggestionId,
+  readPersons,
   readSuggestions,
   writeSuggestions,
 } from "@/lib/storage";
@@ -37,6 +38,7 @@ export async function POST(req: NextRequest) {
         { status: 429 },
       );
     }
+    const face = await parseFace(body.face);
     const item: Suggestion = {
       id: nextSuggestionId(items),
       createdAt: new Date().toISOString(),
@@ -45,6 +47,7 @@ export async function POST(req: NextRequest) {
       targetLabel: String(body.targetLabel ?? "").slice(0, 200) || undefined,
       message,
       name: String(body.name ?? "").trim().slice(0, 100) || undefined,
+      ...(face ? { face } : {}),
       status: "new",
     };
     await writeSuggestions([...items, item]);
@@ -53,4 +56,22 @@ export async function POST(req: NextRequest) {
     const message = err instanceof Error ? err.message : String(err);
     return NextResponse.json({ error: message }, { status: 500 });
   }
+}
+
+// An optional face proposal: the box must be inside the image, and a picked
+// person must exist. Anything malformed is dropped (the text message stays).
+async function parseFace(raw: unknown): Promise<Suggestion["face"] | undefined> {
+  if (!raw || typeof raw !== "object") return undefined;
+  const f = raw as Record<string, unknown>;
+  const box = [f.x, f.y, f.w, f.h].map(Number);
+  if (box.some((n) => !Number.isFinite(n) || n < 0 || n > 1)) return undefined;
+  const [x, y, w, h] = box;
+  if (w <= 0 || h <= 0) return undefined;
+  const name = String(f.name ?? "").trim().slice(0, 100) || undefined;
+  let personId = String(f.personId ?? "").slice(0, 80) || undefined;
+  if (personId && !(await readPersons()).some((p) => p.id === personId)) {
+    personId = undefined;
+  }
+  if (!personId && !name) return undefined;
+  return { x, y, w, h, personId, name };
 }

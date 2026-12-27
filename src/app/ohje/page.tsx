@@ -194,6 +194,14 @@ export default function HelpPage() {
             Paina nimeä, niin pääset henkilön sivulle.
           </li>
           <li>
+            Jos kuvassa on kasvoja, joiden nimeä ei vielä tiedetä, näet ne
+            painettuasi <strong>👤 Tunnetko kuvan henkilöt?</strong>. Paina
+            katkoviivalla merkittyä kasvoa, valitse henkilö listasta tai
+            kirjoita nimi ja paina <strong>Lähetä ehdotus</strong>. Ylläpito
+            tarkistaa ehdotuksen ennen kuin mitään muuttuu. Ehdotus on aina
+            vapaaehtoinen.
+          </li>
+          <li>
             Kuvan nimen alla olevilla linkeillä <strong>← Edellinen</strong> ja{" "}
             <strong>Seuraava →</strong> pääset katsomaan seuraavaa tai
             edellistä kuvaa.
@@ -224,7 +232,8 @@ export default function HelpPage() {
           <li>Paina sitä tarinaa, jonka haluat lukea.</li>
           <li>
             Sivun alalaidassa ovat vanhat asiakirjat, kuten kirjeet ja
-            perhekuntalehdet. Paina kuvaa, niin näet sen isompana.
+            perhekuntalehdet. Niiden alla on oma osionsa kuolinilmoituksille.
+            Paina kuvaa, niin näet sen isompana.
           </li>
         </Steps>
       </Section>

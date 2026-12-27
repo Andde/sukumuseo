@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import FaceSuggestDialog from "@/components/FaceSuggestDialog";
+import type { SearchPerson } from "@/components/PersonCombobox";
 
 // A tagged face: box in 0..1 image coordinates and the person it belongs to.
 export type FaceLabel = {
@@ -22,16 +24,25 @@ export default function ZoomableImage({
   alt,
   hint = "Suurenna napauttamalla",
   faces = [],
+  unknownFaces = [],
+  suggest,
 }: {
   src: string; // shown on the page (a medium-size copy)
   fullSrc?: string; // opened in the zoom view (the original)
   alt: string;
   hint?: string;
   faces?: FaceLabel[];
+  // Face boxes nobody has named yet. With `suggest` set, a visitor can tap one
+  // and propose a name (optional; the admin decides).
+  unknownFaces?: { x: number; y: number; w: number; h: number }[];
+  suggest?: { photoId: string; label?: string; persons: SearchPerson[] };
 }) {
   const [open, setOpen] = useState(false);
   const [showNames, setShowNames] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const [asking, setAsking] = useState<number | null>(null);
+  const canSuggest = !!suggest && unknownFaces.length > 0;
+  const hasOverlay = faces.length > 0 || canSuggest;
 
   useEffect(() => {
     if (!open) return;
@@ -75,9 +86,41 @@ export default function ZoomableImage({
         </span>
       </button>
 
-      {faces.length > 0 && (
+      {hasOverlay && (
         <>
           <div className="pointer-events-none absolute inset-0">
+            {canSuggest &&
+              unknownFaces.map((f, i) => (
+                <button
+                  key={`unknown-${i}`}
+                  type="button"
+                  aria-label="Tunnetko tämän henkilön? Ehdota nimeä"
+                  onClick={() => setAsking(i)}
+                  className={`group/unknown pointer-events-auto absolute rounded-sm border-2 border-dashed transition-colors ${
+                    showNames
+                      ? "border-white/90"
+                      : "border-transparent hover:border-white/90 focus-visible:border-white/90"
+                  }`}
+                  style={{
+                    left: `${f.x * 100}%`,
+                    top: `${f.y * 100}%`,
+                    width: `${f.w * 100}%`,
+                    height: `${f.h * 100}%`,
+                  }}
+                >
+                  <span
+                    className={`absolute left-0 whitespace-nowrap rounded bg-black/75 px-1.5 py-0.5 text-xs text-white ${
+                      f.y < 0.12 ? "top-full mt-1" : "-top-7"
+                    } ${
+                      showNames
+                        ? "opacity-100"
+                        : "opacity-0 group-hover/unknown:opacity-100 group-focus-visible/unknown:opacity-100"
+                    }`}
+                  >
+                    Kuka tämä on?
+                  </span>
+                </button>
+              ))}
             {faces.map((f, i) => (
               <Link
                 key={`${f.personId}-${i}`}
@@ -115,11 +158,28 @@ export default function ZoomableImage({
             onClick={() => setShowNames((v) => !v)}
             className="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-1 text-xs text-white hover:bg-black/75"
           >
-            👤 {showNames ? "Piilota nimet" : "Näytä nimet"}
+            👤{" "}
+            {faces.length > 0
+              ? showNames
+                ? "Piilota nimet"
+                : "Näytä nimet"
+              : showNames
+                ? "Piilota merkinnät"
+                : "Tunnetko kuvan henkilöt?"}
           </button>
         </>
       )}
       </div>
+
+      {asking !== null && suggest && unknownFaces[asking] && (
+        <FaceSuggestDialog
+          photoId={suggest.photoId}
+          photoLabel={suggest.label}
+          box={unknownFaces[asking]}
+          persons={suggest.persons}
+          onClose={() => setAsking(null)}
+        />
+      )}
 
       {open && (
         <div

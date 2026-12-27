@@ -5,6 +5,7 @@ import {
   getGalleryPhotos,
   getPhotoById,
   getPersonById,
+  getPersons,
   getPlaceById,
 } from "@/lib/data";
 import {
@@ -13,9 +14,10 @@ import {
   parseFilter,
   sortGallery,
 } from "@/lib/gallery";
-import { isDocument } from "@/lib/photoKind";
+import { isDocument, kindLabel } from "@/lib/photoKind";
 import { mediumOf } from "@/lib/photoUrl";
 import { photoAlt } from "@/lib/photoTitle";
+import { toSearchPersons } from "@/lib/searchPersons";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import PhotoPlaceholder from "@/components/PhotoPlaceholder";
 import SuggestButton from "@/components/SuggestButton";
@@ -33,13 +35,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!photo) return { title: "Kuvaa ei löytynyt – Timovaaran Hirvosten sukumuseo" };
   const description =
     photo.description ||
-    [photo.year, isDocument(photo) ? "Asiakirja" : "Valokuva"]
+    [photo.year, kindLabel(photo)]
       .filter(Boolean)
       .join(" · ");
   return {
-    title: `${photo.title || (isDocument(photo) ? "Asiakirja" : "Valokuva")} – Timovaaran Hirvosten sukumuseo`,
+    title: `${photo.title || kindLabel(photo)} – Timovaaran Hirvosten sukumuseo`,
     description,
-    openGraph: { title: photo.title || (isDocument(photo) ? "Asiakirja" : "Valokuva"), description },
+    openGraph: { title: photo.title || kindLabel(photo), description },
   };
 }
 
@@ -70,6 +72,13 @@ export default async function PhotoPage({ params, searchParams }: PageProps) {
     if (name) faces.push({ x: f.x, y: f.y, w: f.w, h: f.h, personId: f.personId, name });
   }
 
+  // Face boxes nobody has named: a visitor may propose who they are.
+  const unknownFaces = doc
+    ? []
+    : (photo.faces ?? [])
+        .filter((f) => !f.personId)
+        .map((f) => ({ x: f.x, y: f.y, w: f.w, h: f.h }));
+
   // Previous / next within the gallery selection the visitor came from (the
   // whole gallery when the photo is not part of it).
   let prev, next, position, total;
@@ -97,7 +106,7 @@ export default async function PhotoPage({ params, searchParams }: PageProps) {
           doc
             ? { label: "Historia", href: "/stories" }
             : { label: "Kuvat", href: qs ? `/photos?${qs}` : "/photos" },
-          { label: photo.title || (doc ? "Asiakirja" : "Kuva") },
+          { label: photo.title || (doc ? kindLabel(photo) : "Kuva") },
         ]}
       />
 
@@ -149,6 +158,16 @@ export default async function PhotoPage({ params, searchParams }: PageProps) {
               fullSrc={photo.imageUrl}
               alt={photoAlt(photo)}
               faces={faces}
+              unknownFaces={unknownFaces}
+              suggest={
+                unknownFaces.length
+                  ? {
+                      photoId: photo.id,
+                      label: photo.title || "Kuva",
+                      persons: toSearchPersons(await getPersons()),
+                    }
+                  : undefined
+              }
               hint={doc ? "Suurenna ja lue" : "Suurenna"}
             />
           ) : (

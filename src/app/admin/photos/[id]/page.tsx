@@ -15,6 +15,7 @@ import PhotoEnhancer from "@/components/admin/PhotoEnhancer";
 import PhotoDetails from "@/components/admin/PhotoDetails";
 import PhotoDeleteButton from "@/components/admin/PhotoDeleteButton";
 import SuggestionActions from "@/components/admin/SuggestionActions";
+import FaceSuggestionInfo from "@/components/admin/FaceSuggestionInfo";
 import { adminTitle } from "@/lib/photoTitle";
 
 export const dynamic = "force-dynamic";
@@ -105,6 +106,14 @@ export default async function AdminPhotoPage({ params }: PageProps) {
                   <time dateTime={x.createdAt}>{fmt.format(new Date(x.createdAt))}</time>
                 </div>
                 <p className="mt-1 whitespace-pre-line">{x.message}</p>
+                {x.face && (
+                  <FaceSuggestionInfo
+                    suggestionId={x.id}
+                    face={x.face}
+                    imageUrl={photo.imageUrl}
+                    status={x.status}
+                  />
+                )}
                 <div className="mt-3">
                   <SuggestionActions id={x.id} status={x.status} />
                 </div>

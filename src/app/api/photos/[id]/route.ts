@@ -21,7 +21,7 @@ type PatchBody = Partial<
     | "imageUrl"
     | "originalImageUrl"
   >
-> & { kind?: "document" | "" };
+> & { kind?: "document" | "obituary" | "" };
 
 export async function PATCH(
   req: NextRequest,
@@ -98,7 +98,8 @@ async function patchPhoto(req: NextRequest, id: string) {
   if (patch.originalImageUrl === "") next.originalImageUrl = undefined;
   // "" turns a document back into an ordinary photo.
   if (patch.kind !== undefined) {
-    next.kind = patch.kind === "document" ? "document" : undefined;
+    next.kind =
+      patch.kind === "document" || patch.kind === "obituary" ? patch.kind : undefined;
   }
   if (patch.faces) next.faces = patch.faces.map(normalizeFace);
   if (patch.personIds !== undefined) {
