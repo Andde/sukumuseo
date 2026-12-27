@@ -23,6 +23,7 @@ export default function PhotoDetails({
   const [placeId, setPlaceId] = useState(photo.placeId ?? "");
   const [tags, setTags] = useState((photo.tags ?? []).join(", "));
   const [doc, setDoc] = useState(isDocument(photo));
+  const [noPeople, setNoPeople] = useState(!!photo.noPeople);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,6 +43,7 @@ export default function PhotoDetails({
           year: year.trim() ? Number(year) : null,
           placeId,
           kind: doc ? "document" : "",
+          noPeople,
           tags: tags
             .split(",")
             .map((t) => t.trim())
@@ -170,6 +172,26 @@ export default function PhotoDetails({
           <span className="block text-xs text-[color:var(--muted)]">
             Perhekuntalehti, kirje, lehtileike tms. Näytetään Historia-sivulla
             eikä kuvagalleriassa.
+          </span>
+        </span>
+      </label>
+
+      <label className="flex items-start gap-2">
+        <input
+          type="checkbox"
+          checked={noPeople}
+          onChange={(e) => {
+            setNoPeople(e.target.checked);
+            touch();
+          }}
+          className="mt-1"
+        />
+        <span>
+          <span className="font-medium">Kuvassa ei ole henkilöitä</span>
+          <span className="block text-xs text-[color:var(--muted)]">
+            Maisema, rakennus tms. Muuten kuva, jossa ei ole nimettyjä
+            henkilöitä, näkyy galleriassa kansiossa &quot;Tuntemattomia
+            henkilöitä&quot;.
           </span>
         </span>
       </label>

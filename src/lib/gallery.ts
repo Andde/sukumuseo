@@ -47,13 +47,11 @@ export const inPhoto = (p: Photo, personId: string) =>
 // Value of the person filter that opens the "Tuntemattomia henkilöitä" folder.
 export const UNKNOWN_PERSONS = "unknown";
 
-// Photos with nobody identified in them. A photo that went through the face
-// tagger and has no faces at all (a landscape, a building) is not a picture of
-// unknown people, so it stays in the main gallery.
+// Photos with nobody identified in them. Only a photo marked "no people" by
+// hand (a landscape, a building) stays out; reviewing a photo does not count,
+// since old or blurry pictures of people often have no detectable faces.
 export const hasUnknownPersons = (p: Photo) =>
-  !p.personIds?.length &&
-  !p.faces?.some((f) => f.personId) &&
-  !(p.facesReviewed && !p.faces?.length);
+  !p.personIds?.length && !p.faces?.some((f) => f.personId) && !p.noPeople;
 
 // Oldest first; photos without a year last.
 export function sortGallery(photos: Photo[]): Photo[] {

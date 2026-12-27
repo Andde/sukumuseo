@@ -17,6 +17,7 @@ type PatchBody = Partial<
     | "tags"
     | "faces"
     | "facesReviewed"
+    | "noPeople"
     | "imageUrl"
     | "originalImageUrl"
   >
@@ -106,6 +107,7 @@ async function patchPhoto(req: NextRequest, id: string) {
   if (patch.personIds !== undefined) {
     next.personIds = patch.personIds.length ? patch.personIds : undefined;
   }
+  if (patch.noPeople !== undefined) next.noPeople = patch.noPeople ? true : undefined;
   if (patch.tags !== undefined) {
     next.tags = patch.tags.length ? patch.tags : undefined;
   }
