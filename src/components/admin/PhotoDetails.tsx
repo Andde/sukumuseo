@@ -86,7 +86,7 @@ export default function PhotoDetails({
             setTitle(e.target.value);
             touch();
           }}
-          required
+          placeholder="Ei näyttönimeä"
           className={inputCls}
         />
         {photo.originalFilename && photo.originalFilename !== title && (

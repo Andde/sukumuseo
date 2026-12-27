@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getPersons, getPhotos, getPlaces } from "@/lib/data";
+import { getPersonsFull, getPhotos, getPlaces } from "@/lib/data";
 import { formatLifeSpan, formatMaidenName } from "@/lib/format";
 import { directUploadMode } from "@/lib/storage";
 import BulkUploadForm from "@/components/admin/BulkUploadForm";
@@ -9,7 +9,7 @@ export const metadata = { title: "Useita kuvia · Ylläpito" };
 
 export default async function BulkUploadPage() {
   const [persons, places, photos] = await Promise.all([
-    getPersons(),
+    getPersonsFull(),
     getPlaces(),
     getPhotos(),
   ]);

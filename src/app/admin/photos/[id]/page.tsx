@@ -15,6 +15,7 @@ import PhotoEnhancer from "@/components/admin/PhotoEnhancer";
 import PhotoDetails from "@/components/admin/PhotoDetails";
 import PhotoDeleteButton from "@/components/admin/PhotoDeleteButton";
 import SuggestionActions from "@/components/admin/SuggestionActions";
+import { adminTitle } from "@/lib/photoTitle";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Merkitse kasvot · Ylläpito" };
@@ -79,7 +80,7 @@ export default async function AdminPhotoPage({ params }: PageProps) {
         ← Ylläpitoon
       </Link>
 
-      <h1 className="mt-4 text-2xl font-bold">{photo.title}</h1>
+      <h1 className="mt-4 text-2xl font-bold">{adminTitle(photo)}</h1>
       <p className="text-sm text-[color:var(--muted)]">
         Merkitse kuvassa esiintyvät henkilöt. Kasvot etsitään automaattisesti;
         valitse jokaiselle henkilö hakemalla. Malli ehdottaa, sinä päätät.
@@ -139,7 +140,7 @@ export default async function AdminPhotoPage({ params }: PageProps) {
       </div>
 
       <div className="mt-6">
-        <PhotoDeleteButton photoId={photo.id} title={photo.title} />
+        <PhotoDeleteButton photoId={photo.id} title={adminTitle(photo)} />
       </div>
     </div>
   );

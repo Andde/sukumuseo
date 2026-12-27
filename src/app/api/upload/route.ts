@@ -100,8 +100,8 @@ async function handleUpload(req: NextRequest) {
     }
   }
 
-  const title =
-    (form.get("title") as string | null)?.trim() || originalFilename;
+  // An empty name stays empty: the file name is not shown in its place.
+  const title = (form.get("title") as string | null)?.trim() ?? "";
   const description =
     (form.get("description") as string | null)?.trim() || undefined;
   const yearRaw = (form.get("year") as string | null)?.trim();

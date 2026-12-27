@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { getBranches, getPersons } from "@/lib/data";
+import { getBranches, getPersonsFull } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Sukuhaarat · Ylläpito" };
 
 export default async function AdminBranchesPage() {
-  const [branches, persons] = await Promise.all([getBranches(), getPersons()]);
+  const [branches, persons] = await Promise.all([getBranches(), getPersonsFull()]);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10">

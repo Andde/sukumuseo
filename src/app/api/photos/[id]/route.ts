@@ -67,9 +67,6 @@ async function patchPhoto(req: NextRequest, id: string) {
     }
   }
 
-  if (patch.title !== undefined && !String(patch.title).trim()) {
-    return NextResponse.json({ error: "Nimi puuttuu." }, { status: 400 });
-  }
   const rawYear = (patch as { year?: unknown }).year;
   const yearGiven = "year" in patch;
   const year =

@@ -7,6 +7,7 @@ import type {
   SiteSettings,
 } from "@/lib/types";
 import { isDocument } from "@/lib/photoKind";
+import { maskPerson } from "@/lib/privacy";
 import {
   readForPages,
   readPersonsWithFaces,
@@ -34,12 +35,19 @@ export const getPersonsWithFaces = readPersonsWithFaces;
 // rendering (`export const dynamic = "force-dynamic"`); the shared cache keeps
 // them fast and edits invalidate it immediately.
 
+// Public getters: people presumed to be alive only show their birth year (see
+// privacy.ts). The admin area needs the real dates and uses getPersonsFull.
 export async function getPersons(): Promise<Person[]> {
+  return (await readPersons()).map((p) => maskPerson(p));
+}
+
+export async function getPersonsFull(): Promise<Person[]> {
   return readPersons();
 }
 
 export async function getPersonById(id: string): Promise<Person | undefined> {
-  return (await readPersons()).find((p) => p.id === id);
+  const p = (await readPersons()).find((x) => x.id === id);
+  return p ? maskPerson(p) : undefined;
 }
 
 export async function getPhotos(): Promise<Photo[]> {
@@ -106,7 +114,9 @@ export async function getBranchById(
 }
 
 export async function getPersonsByBranch(branchId: string): Promise<Person[]> {
-  return (await readPersons()).filter((p) => p.familyBranchId === branchId);
+  return (await readPersons())
+    .filter((p) => p.familyBranchId === branchId)
+    .map((p) => maskPerson(p));
 }
 
 export async function getRecentPhotos(limit = 4): Promise<Photo[]> {
@@ -117,7 +127,7 @@ export async function getRecentPhotos(limit = 4): Promise<Photo[]> {
 }
 
 export async function getFeaturedPersons(limit = 4): Promise<Person[]> {
-  return (await readPersons()).slice(0, limit);
+  return (await readPersons()).slice(0, limit).map((p) => maskPerson(p));
 }
 
 export async function getSettings(): Promise<SiteSettings> {

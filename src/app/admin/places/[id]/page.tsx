@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPersons, getPhotos, getPlaces } from "@/lib/data";
+import { getPersonsFull, getPhotos, getPlaces } from "@/lib/data";
 import PlaceEditor from "@/components/admin/PlaceEditor";
+import { adminTitle } from "@/lib/photoTitle";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Paikka · Ylläpito" };
@@ -13,7 +14,7 @@ export default async function AdminPlacePage({ params }: PageProps) {
   const { id } = await params;
   const [places, persons, photos] = await Promise.all([
     getPlaces(),
-    getPersons(),
+    getPersonsFull(),
     getPhotos(),
   ]);
   const place = id === "new" ? undefined : places.find((p) => p.id === id);
@@ -33,7 +34,7 @@ export default async function AdminPlacePage({ params }: PageProps) {
       <PlaceEditor
         place={place}
         persons={persons.map((p) => ({ id: p.id, name: p.fullName }))}
-        photos={photos.filter((p) => !!p.imageUrl).map((p) => ({ id: p.id, title: p.title, imageUrl: p.imageUrl! }))}
+        photos={photos.filter((p) => !!p.imageUrl).map((p) => ({ id: p.id, title: adminTitle(p), imageUrl: p.imageUrl! }))}
       />
     </div>
   );

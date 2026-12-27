@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { getPersons } from "@/lib/data";
+import { getPersonsFull } from "@/lib/data";
 import { formatLifeSpan, formatMaidenName } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Henkilöt · Ylläpito" };
 
 export default async function AdminPersonsPage() {
-  const persons = await getPersons();
+  const persons = await getPersonsFull();
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10">

@@ -6,6 +6,7 @@ import { isFaceTagged, needsNaming } from "@/lib/photoStatus";
 import { hasUnknownPersons } from "@/lib/gallery";
 import MarkReviewedButton from "@/components/admin/MarkReviewedButton";
 import type { Photo } from "@/lib/types";
+import { adminTitle } from "@/lib/photoTitle";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Kuvat · Ylläpito" };
@@ -108,12 +109,12 @@ export default async function AdminPhotosPage({ searchParams }: PageProps) {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={thumbOf(p)}
-                  alt={p.title}
+                  alt={adminTitle(p)}
                   loading="lazy"
                   className="aspect-square w-full object-cover"
                 />
                 <div className="p-2 text-xs grid gap-1">
-                  <div className="font-medium truncate">{p.title}</div>
+                  <div className="font-medium truncate">{adminTitle(p)}</div>
                   <div className="flex flex-wrap gap-1">
                     {!isDocument(p) && (
                     <Chip ok={isFaceTagged(p)}>

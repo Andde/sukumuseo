@@ -2,7 +2,7 @@ import Link from "next/link";
 import { thumbOf } from "@/lib/photoUrl";
 import {
   getBranches,
-  getPersons,
+  getPersonsFull,
   getPhotos,
   getPlaces,
   getSettings,
@@ -14,6 +14,7 @@ import { readSuggestions } from "@/lib/storage";
 import AdminLogout from "@/components/admin/AdminLogout";
 import AdminTile from "@/components/admin/AdminTile";
 import HeroPicker from "@/components/admin/HeroPicker";
+import { adminTitle } from "@/lib/photoTitle";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Ylläpito · Timovaaran Hirvosten sukumuseo" };
@@ -21,7 +22,7 @@ export const metadata = { title: "Ylläpito · Timovaaran Hirvosten sukumuseo" }
 export default async function AdminPage() {
   const [persons, places, photos, stories, branches, settings, suggestions] =
     await Promise.all([
-      getPersons(),
+      getPersonsFull(),
       getPlaces(),
       getPhotos(),
       getStories(),
@@ -157,13 +158,13 @@ export default async function AdminPage() {
                 <li key={p.id}>
                   <Link
                     href={`/admin/photos/${p.id}`}
-                    title={p.title}
+                    title={adminTitle(p)}
                     className="block overflow-hidden rounded-md border border-[color:var(--border)] hover:border-[color:var(--accent)]"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={thumbOf(p)}
-                      alt={p.title}
+                      alt={adminTitle(p)}
                       loading="lazy"
                       className="aspect-square w-full object-cover"
                     />
@@ -211,7 +212,7 @@ export default async function AdminPage() {
             <HeroPicker
               photos={withImage.map((p) => ({
                 id: p.id,
-                title: p.title,
+                title: adminTitle(p),
                 imageUrl: p.imageUrl!,
               }))}
               initial={settings.heroPhotoId ?? ""}

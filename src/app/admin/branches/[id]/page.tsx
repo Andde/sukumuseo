@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getBranches, getPersons } from "@/lib/data";
+import { getBranches, getPersonsFull } from "@/lib/data";
 import BranchEditor from "@/components/admin/BranchEditor";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ type PageProps = { params: Promise<{ id: string }> };
 // `/admin/branches/new` creates, any other id edits that branch.
 export default async function AdminBranchPage({ params }: PageProps) {
   const { id } = await params;
-  const [branches, persons] = await Promise.all([getBranches(), getPersons()]);
+  const [branches, persons] = await Promise.all([getBranches(), getPersonsFull()]);
   const branch = id === "new" ? undefined : branches.find((b) => b.id === id);
   if (id !== "new" && !branch) notFound();
 

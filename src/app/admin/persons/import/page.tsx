@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getPersons } from "@/lib/data";
+import { getPersonsFull } from "@/lib/data";
 import { formatLifeSpan, formatMaidenName } from "@/lib/format";
 import FamilyImport from "@/components/admin/FamilyImport";
 
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Tuo kuvasta · Ylläpito" };
 
 export default async function ImportPersonsPage() {
-  const persons = await getPersons();
+  const persons = await getPersonsFull();
   const existing = persons.map((p) => ({
     id: p.id,
     label: `${p.fullName}${p.maidenName ? ` (${formatMaidenName(p)})` : ""}, ${formatLifeSpan(p)}`,

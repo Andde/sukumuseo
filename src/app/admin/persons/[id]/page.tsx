@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getBranches, getPersons, getPhotos, getPlaces } from "@/lib/data";
+import { getBranches, getPersonsFull, getPhotos, getPlaces } from "@/lib/data";
 import { faceBoxFor, photosOfPerson } from "@/lib/portrait";
 import PersonEditor from "@/components/admin/PersonEditor";
+import { adminTitle } from "@/lib/photoTitle";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Henkilö · Ylläpito" };
@@ -13,7 +14,7 @@ type PageProps = { params: Promise<{ id: string }> };
 export default async function AdminPersonPage({ params }: PageProps) {
   const { id } = await params;
   const [persons, places, branches, photos] = await Promise.all([
-    getPersons(),
+    getPersonsFull(),
     getPlaces(),
     getBranches(),
     getPhotos(),
@@ -43,7 +44,7 @@ export default async function AdminPersonPage({ params }: PageProps) {
           person
             ? photosOfPerson(photos, person.id).map((p) => ({
                 id: p.id,
-                title: p.title,
+                title: adminTitle(p),
                 imageUrl: p.imageUrl!,
                 box: faceBoxFor(p, person.id),
               }))

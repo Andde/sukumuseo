@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPersons, getPhotos, getPlaces, getStories } from "@/lib/data";
+import { getPersonsFull, getPhotos, getPlaces, getStories } from "@/lib/data";
 import StoryEditor from "@/components/admin/StoryEditor";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +20,7 @@ export default async function AdminStoryPage({
   const { ocr } = await searchParams;
   const [stories, persons, places, photos] = await Promise.all([
     getStories(),
-    getPersons(),
+    getPersonsFull(),
     getPlaces(),
     getPhotos(),
   ]);

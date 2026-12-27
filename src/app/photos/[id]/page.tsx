@@ -15,6 +15,7 @@ import {
 } from "@/lib/gallery";
 import { isDocument } from "@/lib/photoKind";
 import { mediumOf } from "@/lib/photoUrl";
+import { photoAlt } from "@/lib/photoTitle";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import PhotoPlaceholder from "@/components/PhotoPlaceholder";
 import SuggestButton from "@/components/SuggestButton";
@@ -36,9 +37,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       .filter(Boolean)
       .join(" · ");
   return {
-    title: `${photo.title} – Timovaaran Hirvosten sukumuseo`,
+    title: `${photo.title || (isDocument(photo) ? "Asiakirja" : "Valokuva")} – Timovaaran Hirvosten sukumuseo`,
     description,
-    openGraph: { title: photo.title, description },
+    openGraph: { title: photo.title || (isDocument(photo) ? "Asiakirja" : "Valokuva"), description },
   };
 }
 
@@ -96,12 +97,14 @@ export default async function PhotoPage({ params, searchParams }: PageProps) {
           doc
             ? { label: "Historia", href: "/stories" }
             : { label: "Kuvat", href: qs ? `/photos?${qs}` : "/photos" },
-          { label: photo.title },
+          { label: photo.title || (doc ? "Asiakirja" : "Kuva") },
         ]}
       />
 
       <header className="mt-4">
-        <h1 className="text-2xl md:text-3xl font-bold">{photo.title}</h1>
+        {photo.title && (
+          <h1 className="text-2xl md:text-3xl font-bold">{photo.title}</h1>
+        )}
         {subtitle && (
           <p className="mt-1 text-lg text-[color:var(--muted)]">{subtitle}</p>
         )}
@@ -144,12 +147,12 @@ export default async function PhotoPage({ params, searchParams }: PageProps) {
             <ZoomableImage
               src={mediumOf(photo)!}
               fullSrc={photo.imageUrl}
-              alt={photo.title}
+              alt={photoAlt(photo)}
               faces={faces}
               hint={doc ? "Suurenna ja lue" : "Suurenna"}
             />
           ) : (
-            <PhotoPlaceholder label={photo.title} aspect="landscape" />
+            <PhotoPlaceholder label={photo.title || undefined} aspect="landscape" />
           )}
         </div>
 
@@ -212,7 +215,7 @@ export default async function PhotoPage({ params, searchParams }: PageProps) {
             <SuggestButton
               targetType="photo"
               targetId={photo.id}
-              targetLabel={photo.title}
+              targetLabel={photo.title || "Kuva"}
             />
           </div>
         </div>
