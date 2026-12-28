@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getPlaces } from "@/lib/data";
+import { getPhotos, getPlaces } from "@/lib/data";
+import { seriesNames } from "@/lib/documentSeries";
 import UploadForm from "@/components/admin/UploadForm";
 import { directUploadMode } from "@/lib/storage";
 
@@ -7,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Uusi valokuva · Ylläpito" };
 
 export default async function NewPhotoPage() {
-  const places = await getPlaces();
+  const [places, photos] = await Promise.all([getPlaces(), getPhotos()]);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
@@ -25,6 +26,7 @@ export default async function NewPhotoPage() {
       <div className="rounded-md border border-[color:var(--border)] bg-[color:var(--card)] p-6">
         <UploadForm
           places={places.map((p) => ({ id: p.id, name: p.name }))}
+          seriesNames={seriesNames(photos)}
           mode={directUploadMode()}
         />
       </div>

@@ -6,6 +6,7 @@ import {
   getPersons,
   getPlaceById,
   getBranchById,
+  getDocuments,
   getDocumentsByPerson,
   getPhotosByPerson,
   getPhotoById,
@@ -21,6 +22,7 @@ import PhotoCrop from "@/components/PhotoCrop";
 import PersonPlaceholder from "@/components/PersonPlaceholder";
 import DocumentCard from "@/components/DocumentCard";
 import PhotoCard from "@/components/PhotoCard";
+import { groupDocuments, sortItems } from "@/lib/documentSeries";
 import { isObituary } from "@/lib/photoKind";
 
 export const dynamic = "force-dynamic";
@@ -63,13 +65,20 @@ export default async function PersonPage({ params }: PageProps) {
   const person = await getPersonById(id);
   if (!person) notFound();
 
-  const [birthPlace, branch, everyone, photos, documents] = await Promise.all([
+  const [birthPlace, branch, everyone, photos, documents, allDocuments] = await Promise.all([
     person.birthPlaceId ? getPlaceById(person.birthPlaceId) : undefined,
     person.familyBranchId ? getBranchById(person.familyBranchId) : undefined,
     getPersons(),
     getPhotosByPerson(person.id),
     getDocumentsByPerson(person.id),
+    getDocuments(),
   ]);
+  // Pages of one multi-page document are one card (page counts from the whole
+  // series, not only the pages this person is named on).
+  const docItems = sortItems(
+    groupDocuments(documents.filter((d) => !isObituary(d)), allDocuments),
+  );
+  const obituaryItems = sortItems(groupDocuments(documents.filter(isObituary), allDocuments));
 
   // Family links are read from both sides, exactly like the tree does.
   const idx = buildIndex(everyone);
@@ -231,25 +240,33 @@ export default async function PersonPage({ params }: PageProps) {
       )}
 
       {/* Kuvat */}
-      {documents.some((d) => !isObituary(d)) && (
+      {docItems.length > 0 && (
         <section className="mt-10">
           <h2 className="text-xl font-semibold mb-4">Asiakirjat</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {documents
-              .filter((d) => !isObituary(d))
-              .map((d) => (
-                <DocumentCard key={d.id} photo={d} />
-              ))}
+            {docItems.map((d) => (
+              <DocumentCard
+                key={d.cover.id}
+                photo={d.cover}
+                series={d.series}
+                pageCount={d.pageCount}
+              />
+            ))}
           </div>
         </section>
       )}
 
-      {documents.some(isObituary) && (
+      {obituaryItems.length > 0 && (
         <section className="mt-10">
           <h2 className="text-xl font-semibold mb-4">Kuolinilmoitus</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {documents.filter(isObituary).map((d) => (
-              <DocumentCard key={d.id} photo={d} />
+            {obituaryItems.map((d) => (
+              <DocumentCard
+                key={d.cover.id}
+                photo={d.cover}
+                series={d.series}
+                pageCount={d.pageCount}
+              />
             ))}
           </div>
         </section>

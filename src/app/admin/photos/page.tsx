@@ -58,7 +58,13 @@ export default async function AdminPhotosPage({ searchParams }: PageProps) {
       </Link>
       <div className="mt-4 flex items-center justify-between gap-4">
         <h1 className="text-3xl font-bold">Kuvat</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/admin/photos/series"
+            className="px-4 py-2 rounded-md border border-[color:var(--border)] text-sm hover:border-[color:var(--accent)]"
+          >
+            Monisivuiset
+          </Link>
           <Link
             href="/admin/photos/duplicates"
             className="px-4 py-2 rounded-md border border-[color:var(--border)] text-sm hover:border-[color:var(--accent)]"

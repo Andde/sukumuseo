@@ -7,6 +7,7 @@ import type { KindValue } from "@/lib/photoKind";
 import { hashOfFile } from "@/lib/phashClient";
 import { findSimilar, type SimilarMatch } from "@/lib/similarClient";
 import ImageCropModal from "./ImageCropModal";
+import SeriesFields from "./SeriesFields";
 import SimilarList from "./SimilarList";
 import WebcamCapture from "./WebcamCapture";
 
@@ -14,9 +15,11 @@ type Option = { id: string; name: string };
 
 export default function UploadForm({
   places,
+  seriesNames,
   mode,
 }: {
   places: Option[];
+  seriesNames: string[];
   mode: UploadMode;
 }) {
   const router = useRouter();
@@ -28,6 +31,8 @@ export default function UploadForm({
   const [newPlaceName, setNewPlaceName] = useState("");
   const [tags, setTags] = useState("");
   const [kind, setKind] = useState<KindValue>("");
+  const [series, setSeries] = useState("");
+  const [page, setPage] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -38,6 +43,8 @@ export default function UploadForm({
   const [hash, setHash] = useState<string>();
   const [similar, setSimilar] = useState<SimilarMatch[]>([]);
   const [uploadAnyway, setUploadAnyway] = useState(false);
+  // Pages of scanned forms look alike, so only photos are compared by looks.
+  const shownSimilar = kind ? [] : similar;
   const previewUrl = useMemo(
     () => (file ? URL.createObjectURL(file) : null),
     [file],
@@ -74,7 +81,7 @@ export default function UploadForm({
       setError("Valitse kuvatiedosto tai ota kuva kameralla.");
       return;
     }
-    if (similar.length && !uploadAnyway) {
+    if (shownSimilar.length && !uploadAnyway) {
       setError("Kuva näyttää olevan jo sivustolla. Ruksaa \"Lataa silti\" tai valitse toinen kuva.");
       return;
     }
@@ -87,6 +94,8 @@ export default function UploadForm({
       newPlaceName: newPlaceName.trim(),
       tags: tags.trim(),
       kind,
+      series: kind ? series.trim() : "",
+      page: kind && series.trim() ? page.trim() : "",
     };
 
     setBusy(true);
@@ -159,12 +168,12 @@ export default function UploadForm({
         )}
       </div>
 
-      {similar.length > 0 && (
+      {shownSimilar.length > 0 && (
         <div className="grid gap-2 rounded-md border border-amber-500/60 bg-amber-500/10 p-3 text-sm" role="alert">
           <p className="font-medium">
             Tämä kuva näyttää olevan jo sivustolla:
           </p>
-          <SimilarList matches={similar} />
+          <SimilarList matches={shownSimilar} />
           <label className="flex items-center gap-2">
             <input
               type="checkbox"
@@ -272,6 +281,18 @@ export default function UploadForm({
           kuvagalleriassa.
         </span>
       </label>
+
+      {kind && (
+        <div className="grid gap-1 text-sm">
+          <SeriesFields
+            names={seriesNames}
+            series={series}
+            page={page}
+            onSeries={setSeries}
+            onPage={setPage}
+          />
+        </div>
+      )}
 
       {error && (
         <p className="text-sm text-red-600" role="alert">

@@ -9,6 +9,7 @@ import { registerPhoto, stagePhotoFile, type UploadMode } from "@/lib/uploadClie
 import { DUPLICATE_MAX_DISTANCE, hashDistance } from "@/lib/phash";
 import { hashOfFile } from "@/lib/phashClient";
 import { findSimilar, type SimilarMatch } from "@/lib/similarClient";
+import { isPdf, renderPdf } from "@/lib/pdfPages";
 import SimilarList from "@/components/admin/SimilarList";
 import type { KindValue } from "@/lib/photoKind";
 
@@ -27,6 +28,13 @@ type Row = {
   placeSuggestions: string[];
   tags: string;
   kind: KindValue;
+  // Multi-page document: series name and page number (documents only).
+  series: string;
+  page: string;
+  // Page text from a PDF's text layer (only when asked for).
+  description: string;
+  // Folder the file came from when a folder was chosen.
+  folder?: string;
   // People who are certainly the ones named in the file name.
   picked: string[];
   // Namesakes: the file name matches several people, the user chooses.
@@ -42,6 +50,8 @@ type Row = {
   similar: SimilarMatch[];
   inBatchWith?: string;
   allowDup: boolean;
+  // A document whose file name is already stored as a document.
+  nameDup?: boolean;
   error?: string;
   photoId?: string;
 };
@@ -54,13 +64,19 @@ export default function BulkUploadForm({
   persons,
   places,
   tags,
+  seriesNames,
+  storedDocumentNames,
   mode,
 }: {
   persons: PersonOption[];
   places: Option[];
   tags: string[];
+  seriesNames: string[];
+  // Lower-case original file names of documents already stored.
+  storedDocumentNames: string[];
   mode: UploadMode;
 }) {
+  const storedNames = useMemo(() => new Set(storedDocumentNames), [storedDocumentNames]);
   const [rows, setRows] = useState<Row[]>([]);
   const [defaultPlace, setDefaultPlace] = useState("");
   const [sharedTags, setSharedTags] = useState("");
@@ -68,6 +84,16 @@ export default function BulkUploadForm({
   const [lastPhotoId, setLastPhotoId] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [cropKey, setCropKey] = useState<string | null>(null);
+  const [wholeName, setWholeName] = useState("");
+  // PDFs being turned into page images, and whether their text layer is kept.
+  const [pdfJobs, setPdfJobs] = useState<
+    { key: string; name: string; done: number; total: number; error?: string }[]
+  >([]);
+  const [pdfText, setPdfText] = useState(false);
+  const pdfTextRef = useRef(false);
+  useEffect(() => {
+    pdfTextRef.current = pdfText;
+  }, [pdfText]);
   const stopRef = useRef(false);
   const rowsRef = useRef<Row[]>([]);
   // Hash and arrival order of each row, kept outside state so that files
@@ -103,8 +129,11 @@ export default function BulkUploadForm({
 
   function addFiles(list: FileList | File[] | null) {
     const files = list ? [...list] : [];
+    for (const pdf of files.filter(isPdf)) void addPdf(pdf);
     const images = files.filter(
-      (f) => f.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name),
+      (f) =>
+        !isPdf(f) &&
+        (f.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name)),
     );
     if (!images.length) return;
     const known = new Set(rowsRef.current.map((r) => `${r.file.name}:${r.file.size}`));
@@ -134,6 +163,10 @@ export default function BulkUploadForm({
           placeSuggestions: info.newPlaceSuggestions,
           tags: info.tags.join(", "),
           kind: info.obituary ? "obituary" : info.document ? "document" : "",
+          series: info.series ?? "",
+          page: info.page ? String(info.page) : "",
+          description: "",
+          folder: folderOf(file),
           picked,
           choices,
           newNames: info.newPeople.map((n) => ({ name: n.name, on: n.likely })),
@@ -141,12 +174,73 @@ export default function BulkUploadForm({
           status: "ready" as const,
           similar: [],
           allowDup: false,
+          nameDup: storedNames.has(file.name.toLowerCase()),
         };
       });
     setRows((prev) => [...prev, ...fresh]);
     for (const r of fresh) {
       seqByKey.current.set(r.key, seqByKey.current.size);
       void checkDuplicate(r.key, r.file);
+    }
+  }
+
+  // A PDF becomes one document row per page (a single page: a plain
+  // document). The file name gives the document's name, year, people and place.
+  async function addPdf(pdf: File) {
+    const job = `${Date.now()}-${pdf.name}`;
+    setPdfJobs((prev) => [...prev, { key: job, name: pdf.name, done: 0, total: 0 }]);
+    try {
+      const pages = await renderPdf(pdf, (done, total) =>
+        setPdfJobs((prev) => prev.map((j) => (j.key === job ? { ...j, done, total } : j))),
+      );
+      if (!pages.length) throw new Error("PDF:ssä ei ole sivuja.");
+      const info = parse(pdf.name);
+      const picked: string[] = [];
+      const choices: Row["choices"] = [];
+      for (const pe of info.people) {
+        if (pe.candidateIds.length === 1) {
+          if (!picked.includes(pe.candidateIds[0])) picked.push(pe.candidateIds[0]);
+        } else {
+          choices.push({ text: pe.text, candidateIds: pe.candidateIds, chosen: "" });
+        }
+      }
+      const base = pdf.name.replace(/\.pdf$/i, "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
+      const seriesName = base.charAt(0).toUpperCase() + base.slice(1);
+      const multi = pages.length > 1;
+      const fresh: Row[] = pages.map((pg, i) => ({
+        key: `${job}-${i}`,
+        file: pg.file,
+        previewUrl: URL.createObjectURL(pg.file),
+        title: multi ? "" : info.title,
+        year: info.year ? String(info.year) : "",
+        placeId: info.placeId ?? "",
+        newPlace: "",
+        placeOpen: false,
+        placeSuggestions: info.newPlaceSuggestions,
+        tags: info.tags.join(", "),
+        kind: info.obituary ? "obituary" : "document",
+        series: multi ? seriesName : "",
+        page: multi ? String(i + 1) : "",
+        description: pdfTextRef.current && pg.text.length > 20 ? pg.text.slice(0, 4000) : "",
+        folder: undefined,
+        picked: [...picked],
+        choices: choices.map((c) => ({ ...c })),
+        newNames: info.newPeople.map((n) => ({ name: n.name, on: n.likely })),
+        addOpen: false,
+        status: "ready" as const,
+        similar: [],
+        allowDup: false,
+        nameDup: storedNames.has(pg.file.name.toLowerCase()),
+      }));
+      setRows((prev) => [...prev, ...fresh]);
+      for (const r of fresh) {
+        seqByKey.current.set(r.key, seqByKey.current.size);
+        void checkDuplicate(r.key, r.file);
+      }
+      setPdfJobs((prev) => prev.filter((j) => j.key !== job));
+    } catch (e) {
+      const error = e instanceof Error ? e.message : String(e);
+      setPdfJobs((prev) => prev.map((j) => (j.key === job ? { ...j, error } : j)));
     }
   }
 
@@ -245,7 +339,54 @@ export default function BulkUploadForm({
         .join(","),
       tags: [...new Set(tagList)].join(","),
       kind: r.kind,
+      description: r.description,
+      series: r.kind ? r.series.trim() : "",
+      page: r.kind && r.series.trim() ? r.page.trim() : "",
     };
+  }
+
+  // Folders with several files that can become one multi-page document each.
+  const folderGroups = useMemo(() => {
+    const byFolder = new Map<string, number>();
+    for (const r of rows) {
+      if (r.status !== "done" && r.folder) byFolder.set(r.folder, (byFolder.get(r.folder) ?? 0) + 1);
+    }
+    return [...byFolder].filter(([, n]) => n >= 2).map(([name]) => name);
+  }, [rows]);
+
+  // Every folder of several files becomes one document: the folder name is its
+  // name, the pages are numbered in file-name order.
+  function groupByFolder() {
+    const counter = new Map<string, number>();
+    setRows((prev) =>
+      prev.map((r) => {
+        if (r.status === "done" || !r.folder || !folderGroups.includes(r.folder)) return r;
+        const n = (counter.get(r.folder) ?? 0) + 1;
+        counter.set(r.folder, n);
+        return {
+          ...r,
+          kind: r.kind || "document",
+          series: r.folder,
+          page: String(n),
+          title: "",
+        };
+      }),
+    );
+  }
+
+  // All files that are documents (or all, if none is marked yet) become pages
+  // of one document, in the order of the list.
+  function allAsOneDocument() {
+    const name = wholeName.trim();
+    if (!name) return;
+    let n = 0;
+    setRows((prev) =>
+      prev.map((r) => {
+        if (r.status === "done") return r;
+        n += 1;
+        return { ...r, kind: r.kind || "document", series: name, page: String(n), title: "" };
+      }),
+    );
   }
 
   async function run() {
@@ -319,14 +460,14 @@ export default function BulkUploadForm({
         }`}
       >
         <p className="font-medium">
-          {total ? "Lisää kuvia" : "Raahaa kuvat tähän"}
+          {total ? "Lisää kuvia" : "Raahaa kuvat tai PDF-tiedostot tähän"}
         </p>
         <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
           <label className="cursor-pointer rounded-md bg-[color:var(--accent)] px-3 py-1.5 text-white">
             Valitse kuvat
             <input
               type="file"
-              accept="image/*"
+              accept="image/*,application/pdf"
               multiple
               disabled={running}
               className="sr-only"
@@ -351,9 +492,30 @@ export default function BulkUploadForm({
             />
           </label>
         </div>
+        <label className="mt-3 flex items-center justify-center gap-2 text-xs text-[color:var(--muted)]">
+          <input
+            type="checkbox"
+            checked={pdfText}
+            onChange={(e) => setPdfText(e.target.checked)}
+          />
+          PDF-tiedostot: tallenna sivujen teksti (jos PDF:ssä on tekstikerros) kuvaukseksi
+        </label>
+        {pdfJobs.length > 0 && (
+          <ul className="mt-3 grid gap-1 text-xs" aria-live="polite">
+            {pdfJobs.map((j) => (
+              <li key={j.key} className={j.error ? "text-red-600" : "text-[color:var(--muted)]"}>
+                {j.error
+                  ? `${j.name}: ${j.error}`
+                  : `Luetaan PDF:ää ${j.name}${j.total ? ` (${j.done}/${j.total} sivua)` : "…"}`}
+              </li>
+            ))}
+          </ul>
+        )}
         {!total && (
           <p className="mt-3 text-xs text-[color:var(--muted)]">
-            Henkilöt, paikka, vuosi ja aiheet luetaan tiedostonimestä, esim.{" "}
+            PDF-tiedoston jokainen sivu tulee omaksi kuvakseen, ja kaikki sivut
+            muodostavat yhden monisivuisen asiakirjan. Henkilöt, paikka, vuosi ja aiheet
+            luetaan tiedostonimestä, esim.{" "}
             <em>Anders ja Eva Hirvonen Virsto 1925.jpg</em>. Voit korjata ne ennen
             latausta. Mitään ei luoda ennen kuin painat &ldquo;Lataa&rdquo;.
           </p>
@@ -382,6 +544,51 @@ export default function BulkUploadForm({
                 <span className="text-xs text-[color:var(--muted)]">
                   Asiakirjat (perhekuntalehti, kirje, lehtileike) näytetään
                   Historia-sivulla, ei kuvagalleriassa.
+                </span>
+              </div>
+              <div className="sm:col-span-2 grid gap-2 rounded-md border border-[color:var(--border)] p-2">
+                <span className="font-medium">Monisivuiset asiakirjat</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={groupByFolder}
+                    disabled={!folderGroups.length}
+                    className="rounded-md border border-[color:var(--border)] px-3 py-1.5 hover:border-[color:var(--accent)] disabled:opacity-50"
+                  >
+                    Ryhmittele kansioittain{folderGroups.length ? ` (${folderGroups.length})` : ""}
+                  </button>
+                  <span className="text-xs text-[color:var(--muted)]">
+                    Jokainen kansio, jossa on useita kuvia, on yksi asiakirja: kansion nimi
+                    on asiakirjan nimi ja sivut numeroidaan nimien järjestyksessä.
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={wholeName}
+                    onChange={(e) => setWholeName(e.target.value)}
+                    placeholder="Asiakirjan nimi, esim. Perhekuntalehti Hirvonen 1925"
+                    aria-label="Asiakirjan nimi"
+                    list="bulk-series-names"
+                    className={`${inputCls} min-w-0 flex-1`}
+                  />
+                  <button
+                    type="button"
+                    onClick={allAsOneDocument}
+                    disabled={!wholeName.trim()}
+                    className="rounded-md border border-[color:var(--border)] px-3 py-1.5 hover:border-[color:var(--accent)] disabled:opacity-50"
+                  >
+                    Kaikki yhdeksi asiakirjaksi
+                  </button>
+                </div>
+                <datalist id="bulk-series-names">
+                  {seriesNames.map((n) => (
+                    <option key={n} value={n} />
+                  ))}
+                </datalist>
+                <span className="text-xs text-[color:var(--muted)]">
+                  Myös tiedostonimestä tunnistetaan sivut: &quot;Perhekuntalehti 1925 s1.jpg&quot;,
+                  &quot;… s2.jpg&quot;. Voit korjata nimen ja sivunumeron jokaisella rivillä.
                 </span>
               </div>
               <label className="grid gap-1">
@@ -554,6 +761,7 @@ function RowCard({
   onCrop: () => void;
 }) {
   const locked = disabled || r.status === "uploading" || r.status === "done";
+  const notes = dupNotes(r);
   const needsChoice = r.choices.some((c) => !c.chosen) && r.status !== "done";
   const tone =
     r.status === "done"
@@ -777,6 +985,31 @@ function RowCard({
             <option value="document">asiakirja</option>
             <option value="obituary">kuolinilmoitus</option>
           </select>
+          {r.kind && (
+            <>
+              <input
+                type="text"
+                value={r.series}
+                disabled={locked}
+                onChange={(e) => onPatch({ series: e.target.value })}
+                placeholder="monisivuisen asiakirjan nimi"
+                aria-label="Monisivuisen asiakirjan nimi"
+                list="bulk-series-names"
+                maxLength={120}
+                className={`${inputCls} w-56`}
+              />
+              <input
+                type="number"
+                min={1}
+                value={r.page}
+                disabled={locked || !r.series.trim()}
+                onChange={(e) => onPatch({ page: e.target.value })}
+                placeholder="sivu"
+                aria-label="Sivunumero"
+                className={`${inputCls} w-16`}
+              />
+            </>
+          )}
           {!locked && !r.placeOpen && !r.newPlace && (
             <button
               type="button"
@@ -803,18 +1036,19 @@ function RowCard({
           )}
         </div>
 
-        {(r.similar.length > 0 || r.inBatchWith) && r.status !== "done" && (
+        {notes.length > 0 && (
           <div className="grid gap-1.5 rounded bg-amber-500/10 p-1.5 text-xs">
-            {r.similar.length > 0 && (
-              <>
-                <span className="font-medium">Näyttää olevan jo sivustolla:</span>
-                <SimilarList matches={r.similar} />
-              </>
-            )}
-            {r.inBatchWith && (
-              <span className="font-medium">
-                Sama kuva kuin tämän erän tiedosto {r.inBatchWith}.
-              </span>
+            {notes.map((n) =>
+              n === "similar" ? (
+                <div key={n} className="grid gap-1.5">
+                  <span className="font-medium">Näyttää olevan jo sivustolla:</span>
+                  <SimilarList matches={r.similar} />
+                </div>
+              ) : (
+                <span key={n} className="font-medium">
+                  {n}
+                </span>
+              ),
             )}
             <label className="flex items-center gap-2">
               <input
@@ -854,10 +1088,29 @@ function RowCard({
   );
 }
 
+// The folder a file was picked from (folder upload only), e.g.
+// "Perhekuntalehti 1925/scan01.jpg" -> "Perhekuntalehti 1925".
+function folderOf(file: File): string | undefined {
+  const rel = (file as File & { webkitRelativePath?: string }).webkitRelativePath;
+  const parts = rel ? rel.split("/") : [];
+  return parts.length >= 2 ? parts[parts.length - 2] : undefined;
+}
+
 // A row that looks like something already stored (or earlier in the batch) is
 // not uploaded unless the admin ticks "Lataa silti".
 function isSkipped(r: Row): boolean {
-  return (r.similar.length > 0 || !!r.inBatchWith) && !r.allowDup;
+  return dupNotes(r).length > 0 && !r.allowDup;
+}
+
+// What makes a row look like something already stored. Pages of scanned forms
+// look alike, so documents are compared by file name only; photos by looks.
+function dupNotes(r: Row): string[] {
+  if (r.status === "done") return [];
+  if (r.kind) return r.nameDup ? ["Tämän niminen asiakirja on jo ladattu."] : [];
+  const notes: string[] = [];
+  if (r.similar.length) notes.push("similar");
+  if (r.inBatchWith) notes.push(`Sama kuva kuin tämän erän tiedosto ${r.inBatchWith}.`);
+  return notes;
 }
 
 const inputCls =

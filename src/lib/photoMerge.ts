@@ -59,6 +59,8 @@ export async function mergePhotos(keepId: string, removeId: string): Promise<Pho
     personIds: union(keep.personIds, drop.personIds),
     tags: union(keep.tags, drop.tags),
     kind: keep.kind ?? drop.kind,
+    series: keep.series ?? drop.series,
+    page: keep.series ? keep.page : (drop.series ? drop.page : undefined),
     notDuplicateOf: union(keep.notDuplicateOf, drop.notDuplicateOf)?.filter(
       (x) => x !== keepId && x !== removeId,
     ),

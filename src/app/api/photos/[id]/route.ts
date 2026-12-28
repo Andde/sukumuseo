@@ -22,6 +22,8 @@ type PatchBody = Partial<
     | "imageUrl"
     | "originalImageUrl"
     | "hash"
+    | "series"
+    | "page"
   >
 > & { kind?: "document" | "obituary" | "" };
 
@@ -73,6 +75,13 @@ async function patchPhoto(req: NextRequest, id: string) {
     return NextResponse.json({ error: "Virheellinen kuvan tunniste." }, { status: 400 });
   }
 
+  const rawPage = (patch as { page?: unknown }).page;
+  const page =
+    rawPage === null || rawPage === undefined || rawPage === "" ? undefined : Number(rawPage);
+  if (page !== undefined && !(Number.isInteger(page) && page > 0 && page < 10000)) {
+    return NextResponse.json({ error: "Sivunumero on virheellinen." }, { status: 400 });
+  }
+
   const rawYear = (patch as { year?: unknown }).year;
   const yearGiven = "year" in patch;
   const year =
@@ -99,6 +108,12 @@ async function patchPhoto(req: NextRequest, id: string) {
     next.description = String(patch.description).trim() || undefined;
   }
   if (yearGiven) next.year = year;
+  if ("series" in patch) {
+    next.series = String(patch.series ?? "").trim().replace(/\s+/g, " ").slice(0, 120) || undefined;
+  }
+  if ("page" in patch) next.page = page;
+  // A page number means nothing without a series.
+  if (!next.series) next.page = undefined;
   if (patch.placeId !== undefined) next.placeId = patch.placeId || undefined;
   // "" clears the link to the original (used when reverting an enhancement).
   if (patch.originalImageUrl === "") next.originalImageUrl = undefined;

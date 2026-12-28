@@ -66,6 +66,10 @@ export type Photo = {
   // "obituary": a death notice (kuolinilmoitus). Treated like a document, but
   // listed in its own section on the History page.
   kind?: "document" | "obituary";
+  // A page of a multi-page document: pages with the same series name belong
+  // together and are shown as one item, in page order.
+  series?: string;
+  page?: number;
   // Perceptual hash of the picture (see lib/phash.ts), used to warn about
   // duplicates. Photos from before this existed get one from the duplicates page.
   hash?: string;

@@ -1,4 +1,5 @@
 import { getDocuments, getStories, getPhotos } from "@/lib/data";
+import { groupDocuments, sortItems } from "@/lib/documentSeries";
 import { isObituary } from "@/lib/photoKind";
 import { coverMap } from "@/lib/portrait";
 import DocumentCard from "@/components/DocumentCard";
@@ -16,10 +17,9 @@ export default async function StoriesPage() {
     getPhotos(),
     getDocuments(),
   ]);
-  const byYear = (a: (typeof documents)[number], b: (typeof documents)[number]) =>
-    (a.year ?? 9999) - (b.year ?? 9999) || a.title.localeCompare(b.title, "fi");
-  const sortedDocuments = documents.filter((d) => !isObituary(d)).sort(byYear);
-  const obituaries = documents.filter(isObituary).sort(byYear);
+  // A multi-page document is one card, a single document one card each.
+  const sortedDocuments = sortItems(groupDocuments(documents.filter((d) => !isObituary(d))));
+  const obituaries = sortItems(groupDocuments(documents.filter(isObituary)));
   const stories = [...allStories].sort(
     (a, b) => (a.yearFrom ?? 0) - (b.yearFrom ?? 0),
   );
@@ -45,7 +45,12 @@ export default async function StoriesPage() {
           </p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {sortedDocuments.map((d) => (
-              <DocumentCard key={d.id} photo={d} />
+              <DocumentCard
+                key={d.cover.id}
+                photo={d.cover}
+                series={d.series}
+                pageCount={d.pageCount}
+              />
             ))}
           </div>
         </section>
@@ -59,7 +64,12 @@ export default async function StoriesPage() {
           </p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {obituaries.map((d) => (
-              <DocumentCard key={d.id} photo={d} />
+              <DocumentCard
+                key={d.cover.id}
+                photo={d.cover}
+                series={d.series}
+                pageCount={d.pageCount}
+              />
             ))}
           </div>
         </section>

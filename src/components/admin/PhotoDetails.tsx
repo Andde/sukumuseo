@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { DOCUMENT_TAG, kindOf, type KindValue } from "@/lib/photoKind";
+import SeriesFields from "@/components/admin/SeriesFields";
 import type { Photo } from "@/lib/types";
 
 type Option = { id: string; name: string };
@@ -12,9 +13,11 @@ type Option = { id: string; name: string };
 export default function PhotoDetails({
   photo,
   places,
+  seriesNames,
 }: {
   photo: Photo;
   places: Option[];
+  seriesNames: string[];
 }) {
   const router = useRouter();
   const [title, setTitle] = useState(photo.title);
@@ -24,6 +27,8 @@ export default function PhotoDetails({
   const [tags, setTags] = useState((photo.tags ?? []).join(", "));
   const [kind, setKind] = useState<KindValue>(kindOf(photo));
   const doc = kind !== "";
+  const [series, setSeries] = useState(photo.series ?? "");
+  const [page, setPage] = useState(photo.page?.toString() ?? "");
   const [noPeople, setNoPeople] = useState(!!photo.noPeople);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -44,6 +49,9 @@ export default function PhotoDetails({
           year: year.trim() ? Number(year) : null,
           placeId,
           kind,
+          // Multi-page series only apply to documents.
+          series: doc ? series : "",
+          page: doc && page.trim() ? Number(page) : null,
           noPeople,
           tags: tags
             .split(",")
@@ -177,6 +185,22 @@ export default function PhotoDetails({
           kuvagalleriassa.
         </span>
       </label>
+
+      {doc && (
+        <SeriesFields
+          names={seriesNames}
+          series={series}
+          page={page}
+          onSeries={(v) => {
+            setSeries(v);
+            touch();
+          }}
+          onPage={(v) => {
+            setPage(v);
+            touch();
+          }}
+        />
+      )}
 
       <label className="flex items-start gap-2">
         <input

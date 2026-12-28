@@ -5,7 +5,17 @@ import { photoAlt } from "@/lib/photoTitle";
 
 // A scanned document: shown tall and from the top, not cropped square like a
 // snapshot.
-export default function DocumentCard({ photo }: { photo: Photo }) {
+export default function DocumentCard({
+  photo,
+  series,
+  pageCount = 1,
+}: {
+  photo: Photo;
+  // Name of the multi-page document this card stands for, and its page count.
+  series?: string;
+  pageCount?: number;
+}) {
+  const name = series || photo.title;
   return (
     <Link
       href={`/photos/${photo.id}`}
@@ -21,13 +31,15 @@ export default function DocumentCard({ photo }: { photo: Photo }) {
         />
       )}
       <div className="p-3">
-        {photo.title && (
+        {name && (
           <h3 className="text-sm font-medium group-hover:text-[color:var(--accent)]">
-            {photo.title}
+            {name}
           </h3>
         )}
-        {photo.year && (
-          <p className="mt-1 text-xs text-[color:var(--muted)]">{photo.year}</p>
+        {(photo.year || pageCount > 1) && (
+          <p className="mt-1 text-xs text-[color:var(--muted)]">
+            {[photo.year, pageCount > 1 ? `${pageCount} sivua` : ""].filter(Boolean).join(" · ")}
+          </p>
         )}
       </div>
     </Link>

@@ -37,6 +37,10 @@ export type FilenameInfo = {
   document: boolean;
   // The name suggests a death notice.
   obituary: boolean;
+  // A page of a multi-page document ("Perhekuntalehti 1925 s2"): the name
+  // without the page marker, and the page number.
+  series?: string;
+  page?: number;
 };
 
 type Word = { raw: string; n: string };
@@ -62,6 +66,17 @@ const DOCUMENT_STEMS = [
 
 // Stems of words that mark a death notice.
 const OBITUARY_STEMS = ["kuolinilmoitus", "kuolintiedote", "muistokirjoitus"];
+
+// "… s1", "… sivu 2", "… p3" or a bare 1-2 digit number at the end of a
+// document's file name.
+const PAGE_END = [
+  /^(.*?)(?:[\s_.-]+(?:s|p|sivu|page)|sivu|page)[\s_.-]*0*(\d{1,3})$/i,
+  /^(.*?)[\s_.-]+0*(\d{1,2})$/,
+];
+
+// "Perhekuntalehti" or "Kuolinilmoitus" at the start of a name is not a first name.
+const isDocWord = (n: string) =>
+  [...DOCUMENT_STEMS, ...OBITUARY_STEMS].some((s) => n.startsWith(s));
 
 const isCapitalized = (w: string) => /^\p{Lu}/u.test(w);
 const YEAR = /(?<!\d)(1[6-9]\d{2}|20[0-2]\d)(?!\d)/;
@@ -197,6 +212,7 @@ export function makeFilenameParser(vocab: Vocabulary) {
     pieces.forEach((words, i) => {
       if (words.length !== 1 || used[i][0]) return;
       const w = words[0];
+      if (isDocWord(w.n)) return;
       for (let j = i + 1; j < Math.min(pieces.length, i + 4); j++) {
         if (segOf[j] !== segOf[i]) break;
         // The surname may be followed by other words ("Eva Hirvonen Virsto").
@@ -230,14 +246,36 @@ export function makeFilenameParser(vocab: Vocabulary) {
         run = [];
       };
       words.forEach((w, k) => {
-        if (!used[i][k] && isCapitalized(w.raw) && !STOPWORDS.has(w.n)) run.push(w);
+        if (!used[i][k] && isCapitalized(w.raw) && !STOPWORDS.has(w.n) && !isDocWord(w.n)) run.push(w);
         else flush();
       });
       flush();
     });
 
+    const isDocName =
+      DOCUMENT_STEMS.some((s) => norm(base).includes(s)) ||
+      OBITUARY_STEMS.some((s) => norm(base).includes(s));
+    let series: string | undefined;
+    let page: number | undefined;
+    if (isDocName) {
+      for (const re of PAGE_END) {
+        const m = re.exec(base);
+        if (!m) continue;
+        const name = m[1]
+          .replace(/_/g, " ")
+          .replace(/\s+/g, " ")
+          .replace(/^[\s\-–—,;.]+|[\s\-–—,;.]+$/g, "");
+        if (name.length < 3) continue;
+        series = name.charAt(0).toUpperCase() + name.slice(1);
+        page = Number(m[2]);
+        break;
+      }
+    }
+
     return {
-      title,
+      title: series ? "" : title,
+      series,
+      page,
       year,
       people,
       newPeople,

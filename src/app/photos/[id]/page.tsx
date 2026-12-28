@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import {
+  getDocuments,
   getGalleryPhotos,
   getPhotoById,
   getPersonById,
@@ -16,7 +17,9 @@ import {
 } from "@/lib/gallery";
 import { isDocument, kindLabel } from "@/lib/photoKind";
 import { mediumOf } from "@/lib/photoUrl";
-import { photoAlt } from "@/lib/photoTitle";
+import { photoAlt, seriesLabel } from "@/lib/photoTitle";
+import { hasSeries, pagesOf } from "@/lib/documentSeries";
+import { thumbOf } from "@/lib/photoUrl";
 import { toSearchPersons } from "@/lib/searchPersons";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import PhotoPlaceholder from "@/components/PhotoPlaceholder";
@@ -39,9 +42,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       .filter(Boolean)
       .join(" · ");
   return {
-    title: `${photo.title || kindLabel(photo)} – Timovaaran Hirvosten sukumuseo`,
+    title: `${photo.title || seriesLabel(photo) || kindLabel(photo)} – Timovaaran Hirvosten sukumuseo`,
     description,
-    openGraph: { title: photo.title || kindLabel(photo), description },
+    openGraph: { title: photo.title || seriesLabel(photo) || kindLabel(photo), description },
   };
 }
 
@@ -57,6 +60,14 @@ export default async function PhotoPage({ params, searchParams }: PageProps) {
   ).filter(Boolean);
 
   const doc = isDocument(photo);
+  // Pages of the same multi-page document, in order.
+  const seriesPages =
+    doc && hasSeries(photo) ? pagesOf(photo, await getDocuments()) : [];
+  const pageIdx = seriesPages.findIndex((p) => p.id === photo.id);
+  const prevPage = pageIdx > 0 ? seriesPages[pageIdx - 1] : undefined;
+  const nextPage =
+    pageIdx >= 0 && pageIdx < seriesPages.length - 1 ? seriesPages[pageIdx + 1] : undefined;
+  const heading = photo.title || (seriesPages.length ? photo.series!.trim() : "");
 
   // Names for the tagged faces (a face may belong to someone not listed in
   // personIds).
@@ -106,13 +117,17 @@ export default async function PhotoPage({ params, searchParams }: PageProps) {
           doc
             ? { label: "Historia", href: "/stories" }
             : { label: "Kuvat", href: qs ? `/photos?${qs}` : "/photos" },
-          { label: photo.title || (doc ? kindLabel(photo) : "Kuva") },
+          { label: photo.title || seriesLabel(photo) || (doc ? kindLabel(photo) : "Kuva") },
         ]}
       />
 
       <header className="mt-4">
-        {photo.title && (
-          <h1 className="text-2xl md:text-3xl font-bold">{photo.title}</h1>
+        {heading && <h1 className="text-2xl md:text-3xl font-bold">{heading}</h1>}
+        {seriesPages.length > 1 && (
+          <p className="mt-1 text-lg text-[color:var(--muted)]">
+            {photo.title && photo.series ? `${photo.series.trim()} · ` : ""}
+            Sivu {pageIdx + 1} / {seriesPages.length}
+          </p>
         )}
         {subtitle && (
           <p className="mt-1 text-lg text-[color:var(--muted)]">{subtitle}</p>
@@ -147,6 +162,60 @@ export default async function PhotoPage({ params, searchParams }: PageProps) {
           ) : (
             <span />
           )}
+        </nav>
+      )}
+
+      {seriesPages.length > 1 && (
+        <nav aria-label="Asiakirjan sivut" className="mt-4 grid gap-3">
+          <div className="flex items-center justify-between gap-3 text-sm">
+            {prevPage ? (
+              <Link
+                href={`/photos/${prevPage.id}`}
+                className="text-[color:var(--accent)] hover:underline py-1"
+              >
+                ← Edellinen sivu
+              </Link>
+            ) : (
+              <span />
+            )}
+            {nextPage ? (
+              <Link
+                href={`/photos/${nextPage.id}`}
+                className="text-[color:var(--accent)] hover:underline py-1"
+              >
+                Seuraava sivu →
+              </Link>
+            ) : (
+              <span />
+            )}
+          </div>
+          <ul className="flex flex-wrap gap-2">
+            {seriesPages.map((p, i) => (
+              <li key={p.id}>
+                <Link
+                  href={`/photos/${p.id}`}
+                  aria-label={`Sivu ${i + 1}`}
+                  aria-current={p.id === photo.id ? "page" : undefined}
+                  className={`block w-14 overflow-hidden rounded border text-center text-xs ${
+                    p.id === photo.id
+                      ? "border-[color:var(--accent)] ring-2 ring-[color:var(--accent)]"
+                      : "border-[color:var(--border)] hover:border-[color:var(--accent)]"
+                  }`}
+                >
+                  {p.imageUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={thumbOf(p)}
+                      alt=""
+                      loading="lazy"
+                      className="aspect-[3/4] w-full object-cover object-top"
+                    />
+                  )}
+                  <span className="block py-0.5">{i + 1}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </nav>
       )}
 

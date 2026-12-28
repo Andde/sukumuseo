@@ -2,6 +2,7 @@ import Link from "next/link";
 import DuplicatePair, { type PairSide } from "@/components/admin/DuplicatePair";
 import DuplicateScan from "@/components/admin/DuplicateScan";
 import { hashDistance } from "@/lib/phash";
+import { isDocument } from "@/lib/photoKind";
 import { readPhotos, readPlaces } from "@/lib/storage";
 import type { Photo } from "@/lib/types";
 
@@ -47,7 +48,15 @@ export default async function DuplicatesPage({ searchParams }: PageProps) {
       const b = hashed[j];
       if (a.notDuplicateOf?.includes(b.id) || b.notDuplicateOf?.includes(a.id)) continue;
       const distance = hashDistance(a.hash!, b.hash!);
-      if (distance <= level.max) pairs.push({ a, b, distance });
+      // Pages of scanned forms look alike, so documents only pair up when the
+      // very same file was uploaded twice.
+      const docs = isDocument(a) || isDocument(b);
+      const same =
+        !!a.originalFilename &&
+        a.originalFilename.toLowerCase() === b.originalFilename?.toLowerCase();
+      if (docs ? isDocument(a) && isDocument(b) && same : distance <= level.max) {
+        pairs.push({ a, b, distance });
+      }
     }
   }
   pairs.sort((x, y) => x.distance - y.distance);

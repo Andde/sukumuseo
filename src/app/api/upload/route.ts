@@ -175,6 +175,7 @@ async function handleUpload(req: NextRequest) {
     tags: tags.length ? tags : undefined,
     faces: [],
     hash,
+    ...seriesOf(form),
     kind: (["document", "obituary"] as const).find((k) => k === form.get("kind")),
   };
 
@@ -190,6 +191,17 @@ function parsePersonName(raw: string): { name: string; maidenName?: string } {
   const m = /^(.*?)\s*\(\s*(?:o\.?\s?s\.?|omaa sukua)\s+([^)]+?)\s*\)\s*$/i.exec(raw);
   if (!m) return { name: raw.trim() };
   return { name: m[1].trim(), maidenName: m[2].trim() || undefined };
+}
+
+// Series name and page number of a multi-page document (both optional; a page
+// number needs a name).
+function seriesOf(form: FormData): Pick<Photo, "series" | "page"> {
+  const series =
+    String(form.get("series") ?? "").trim().replace(/\s+/g, " ").slice(0, 120) || undefined;
+  const page = Number(form.get("page"));
+  return series
+    ? { series, page: Number.isInteger(page) && page > 0 && page < 10000 ? page : undefined }
+    : {};
 }
 
 function splitCsv(v: FormDataEntryValue | null): string[] {
