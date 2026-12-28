@@ -48,3 +48,12 @@ export function groupNumbered<T>(
     .filter((g) => g.members.length >= 2)
     .map((g) => ({ ...g, members: g.members.sort((a, b) => a.n - b.n) }));
 }
+
+// The name a stored photo is numbered by: its display name (title) if that ends
+// in a running number, else its original file name.
+export function numberedName(p: { title?: string; originalFilename?: string }): string | undefined {
+  for (const name of [p.title, p.originalFilename]) {
+    if (name && splitNumbered(name)) return name;
+  }
+  return undefined;
+}

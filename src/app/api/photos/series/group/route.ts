@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cleanName } from "@/lib/documentSeries";
 import { norm } from "@/lib/filenameInfo";
-import { splitNumbered } from "@/lib/numbered";
+import { numberedName, splitNumbered } from "@/lib/numbered";
 import { readPhotos, writePhotos } from "@/lib/storage";
 
 export const runtime = "nodejs";
@@ -30,7 +30,10 @@ export async function POST(req: NextRequest) {
   }
 
   // Numbers from file names, if they are all there and different.
-  const nums = chosen.map((p) => (p!.originalFilename ? splitNumbered(p!.originalFilename)?.n : undefined));
+  const nums = chosen.map((p) => {
+    const nm = numberedName(p!);
+    return nm ? splitNumbered(nm)?.n : undefined;
+  });
   const usable = nums.every((n) => n) && new Set(nums).size === nums.length;
   const order = chosen
     .map((p, i) => ({ id: p!.id, page: usable ? nums[i]! : i + 1 }))

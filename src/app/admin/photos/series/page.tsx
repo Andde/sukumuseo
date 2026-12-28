@@ -2,7 +2,7 @@ import Link from "next/link";
 import SeriesRename from "@/components/admin/SeriesRename";
 import SeriesSuggestions from "@/components/admin/SeriesSuggestions";
 import { byPage, folderNames, seriesKey } from "@/lib/documentSeries";
-import { groupNumbered } from "@/lib/numbered";
+import { groupNumbered, numberedName } from "@/lib/numbered";
 import { readPhotos } from "@/lib/storage";
 import { thumbOf } from "@/lib/photoUrl";
 import type { Photo } from "@/lib/types";
@@ -17,7 +17,7 @@ export default async function SeriesPage() {
   // running number: probably pages that were uploaded one by one.
   const suggestions = groupNumbered(
     all.filter((p) => p.imageUrl && !seriesKey(p.series)),
-    (p) => p.originalFilename,
+    numberedName,
   ).map((g) => ({
     key: g.prefix,
     prefix: g.prefix,
@@ -49,7 +49,7 @@ export default async function SeriesPage() {
         <section className="mt-6">
           <h2 className="text-xl font-semibold">Ehdotetut asiakirjat nimien perusteella</h2>
           <p className="mt-1 text-sm text-[color:var(--muted)]">
-            Nämä kuvat on nimetty samalla alulla ja juoksevalla numerolla, mutta ne eivät ole vielä
+            Näiden kuvien nimi tai tiedostonimi alkaa samalla tavalla ja päättyy juoksevaan numeroon, mutta ne eivät ole vielä
             yhtenä asiakirjana. Tarkista nimi ja luo asiakirja. Mitään ei muuteta ennen kuin
             painat nappia.
           </p>
