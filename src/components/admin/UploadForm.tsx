@@ -16,10 +16,12 @@ type Option = { id: string; name: string };
 export default function UploadForm({
   places,
   seriesNames,
+  folderNames,
   mode,
 }: {
   places: Option[];
   seriesNames: string[];
+  folderNames: string[];
   mode: UploadMode;
 }) {
   const router = useRouter();
@@ -33,6 +35,7 @@ export default function UploadForm({
   const [kind, setKind] = useState<KindValue>("");
   const [series, setSeries] = useState("");
   const [page, setPage] = useState("");
+  const [folder, setFolder] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -94,6 +97,7 @@ export default function UploadForm({
       newPlaceName: newPlaceName.trim(),
       tags: tags.trim(),
       kind,
+      folder: kind ? folder.trim() : "",
       series: kind ? series.trim() : "",
       page: kind && series.trim() ? page.trim() : "",
     };
@@ -286,6 +290,9 @@ export default function UploadForm({
         <div className="grid gap-1 text-sm">
           <SeriesFields
             names={seriesNames}
+            folders={folderNames}
+            folder={folder}
+            onFolder={setFolder}
             series={series}
             page={page}
             onSeries={setSeries}

@@ -10,6 +10,7 @@ import { DUPLICATE_MAX_DISTANCE, hashDistance } from "@/lib/phash";
 import { hashOfFile } from "@/lib/phashClient";
 import { findSimilar, type SimilarMatch } from "@/lib/similarClient";
 import { isPdf, renderPdf } from "@/lib/pdfPages";
+import { groupNumbered } from "@/lib/numbered";
 import SimilarList from "@/components/admin/SimilarList";
 import type { KindValue } from "@/lib/photoKind";
 
@@ -33,8 +34,11 @@ type Row = {
   page: string;
   // Page text from a PDF's text layer (only when asked for).
   description: string;
-  // Folder the file came from when a folder was chosen.
+  // Folder the file came from when a folder was chosen (the directory it is in),
+  // and the folder above it in a nested folder pick: the collection ("kansio")
+  // the document is filed under.
   folder?: string;
+  collection?: string;
   // People who are certainly the ones named in the file name.
   picked: string[];
   // Namesakes: the file name matches several people, the user chooses.
@@ -65,6 +69,7 @@ export default function BulkUploadForm({
   places,
   tags,
   seriesNames,
+  folderNames,
   storedDocumentNames,
   mode,
 }: {
@@ -72,6 +77,7 @@ export default function BulkUploadForm({
   places: Option[];
   tags: string[];
   seriesNames: string[];
+  folderNames: string[];
   // Lower-case original file names of documents already stored.
   storedDocumentNames: string[];
   mode: UploadMode;
@@ -85,6 +91,8 @@ export default function BulkUploadForm({
   const [dragging, setDragging] = useState(false);
   const [cropKey, setCropKey] = useState<string | null>(null);
   const [wholeName, setWholeName] = useState("");
+  // Collection ("kansio") for all documents of this batch.
+  const [sharedFolder, setSharedFolder] = useState("");
   // PDFs being turned into page images, and whether their text layer is kept.
   const [pdfJobs, setPdfJobs] = useState<
     { key: string; name: string; done: number; total: number; error?: string }[]
@@ -167,6 +175,7 @@ export default function BulkUploadForm({
           page: info.page ? String(info.page) : "",
           description: "",
           folder: folderOf(file),
+          collection: collectionOf(file),
           picked,
           choices,
           newNames: info.newPeople.map((n) => ({ name: n.name, on: n.likely })),
@@ -340,6 +349,7 @@ export default function BulkUploadForm({
       tags: [...new Set(tagList)].join(","),
       kind: r.kind,
       description: r.description,
+      folder: r.kind ? (r.collection || sharedFolder).trim() : "",
       series: r.kind ? r.series.trim() : "",
       page: r.kind && r.series.trim() ? r.page.trim() : "",
     };
@@ -353,6 +363,32 @@ export default function BulkUploadForm({
     }
     return [...byFolder].filter(([, n]) => n >= 2).map(([name]) => name);
   }, [rows]);
+
+  // Files named alike with a running number ("Lehti 1925 01", "Lehti 1925 02")
+  // are pages of one document.
+  const numberedGroups = useMemo(
+    () =>
+      groupNumbered(
+        rows.filter((r) => r.status !== "done" && !r.series.trim() && !isPdfPage(r)),
+        (r) => r.file.name,
+        (r) => r.folder ?? "",
+      ),
+    [rows],
+  );
+
+  function groupNumberedFiles() {
+    const info = new Map<string, { prefix: string; n: number }>();
+    for (const g of numberedGroups) {
+      for (const m of g.members) info.set(m.item.key, { prefix: g.prefix, n: m.n });
+    }
+    setRows((prev) =>
+      prev.map((r) => {
+        const g = info.get(r.key);
+        if (!g) return r;
+        return { ...r, kind: r.kind || "document", series: g.prefix, page: String(g.n), title: "" };
+      }),
+    );
+  }
 
   // Every folder of several files becomes one document: the folder name is its
   // name, the pages are numbered in file-name order.
@@ -561,6 +597,39 @@ export default function BulkUploadForm({
                     Jokainen kansio, jossa on useita kuvia, on yksi asiakirja: kansion nimi
                     on asiakirjan nimi ja sivut numeroidaan nimien järjestyksessä.
                   </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={groupNumberedFiles}
+                    disabled={!numberedGroups.length}
+                    className="rounded-md border border-[color:var(--border)] px-3 py-1.5 hover:border-[color:var(--accent)] disabled:opacity-50"
+                  >
+                    Ryhmittele numeroidut tiedostot
+                    {numberedGroups.length ? ` (${numberedGroups.length})` : ""}
+                  </button>
+                  <span className="text-xs text-[color:var(--muted)]">
+                    Samannimiset tiedostot, joiden lopussa on juokseva numero (esim.
+                    &quot;Lehti 1925 01&quot;, &quot;Lehti 1925 02&quot;), tulevat yhden
+                    asiakirjan sivuiksi.
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={sharedFolder}
+                    onChange={(e) => setSharedFolder(e.target.value)}
+                    placeholder="Kansio kaikille asiakirjoille, esim. Perhekuntalehdet"
+                    aria-label="Kansio"
+                    list="bulk-folder-names"
+                    maxLength={120}
+                    className={`${inputCls} min-w-0 flex-1`}
+                  />
+                  <datalist id="bulk-folder-names">
+                    {folderNames.map((n) => (
+                      <option key={n} value={n} />
+                    ))}
+                  </datalist>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <input
@@ -1086,6 +1155,19 @@ function RowCard({
       </div>
     </li>
   );
+}
+
+// A page that came out of a PDF (its series was set when it was read).
+function isPdfPage(r: Row): boolean {
+  return /^\d+-.*\.pdf-\d+$/i.test(r.key);
+}
+
+// With a nested folder pick ("Perhekuntalehdet/1925/scan01.jpg") the top folder
+// is the collection the document is filed under.
+function collectionOf(file: File): string | undefined {
+  const rel = (file as File & { webkitRelativePath?: string }).webkitRelativePath;
+  const parts = rel ? rel.split("/") : [];
+  return parts.length >= 3 ? parts[parts.length - 3] : undefined;
 }
 
 // The folder a file was picked from (folder upload only), e.g.

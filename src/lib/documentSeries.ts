@@ -22,7 +22,12 @@ export function pagesOf(p: Photo, docs: Photo[]): Photo[] {
   return pages.length ? pages : [p];
 }
 
+export const cleanName = (v: unknown, max = 120): string | undefined =>
+  String(v ?? "").trim().replace(/\s+/g, " ").slice(0, max) || undefined;
+
 export type DocumentItem = {
+  // Folder the document is filed under, if any.
+  folder?: string;
   // The photo that stands for the whole item (first page of a series).
   cover: Photo;
   // Display name: the series name, else the photo's title.
@@ -40,14 +45,16 @@ export function groupDocuments(docs: Photo[], all: Photo[] = docs): DocumentItem
   for (const d of [...docs].sort(byPage)) {
     const key = seriesKey(d.series);
     if (!key) {
-      items.push({ cover: d, pageCount: 1, year: d.year });
+      items.push({ cover: d, folder: d.folder?.trim() || undefined, pageCount: 1, year: d.year });
       continue;
     }
     if (seen.has(key)) continue;
     seen.add(key);
     const pages = pagesOf(d, all);
+    const cover = docs.filter((x) => seriesKey(x.series) === key).sort(byPage)[0];
     items.push({
-      cover: docs.filter((x) => seriesKey(x.series) === key).sort(byPage)[0],
+      cover,
+      folder: pages.find((p) => p.folder?.trim())?.folder?.trim(),
       series: d.series!.trim(),
       pageCount: pages.length,
       year: pages.find((p) => p.year)?.year,
@@ -72,3 +79,33 @@ export function seriesNames(photos: Photo[]): string[] {
   }
   return [...byKey.values()].sort((a, b) => a.localeCompare(b, "fi"));
 }
+
+// Existing folder names (one spelling each), for autocomplete.
+export function folderNames(photos: Photo[]): string[] {
+  const byKey = new Map<string, string>();
+  for (const p of photos) {
+    const key = seriesKey(p.folder);
+    if (key && !byKey.has(key)) byKey.set(key, p.folder!.trim());
+  }
+  return [...byKey.values()].sort((a, b) => a.localeCompare(b, "fi"));
+}
+
+export type FolderGroup = { name?: string; items: DocumentItem[] };
+
+// Documents grouped by folder: named folders A-Z, documents without a folder
+// last.
+export function groupByFolder(items: DocumentItem[]): FolderGroup[] {
+  const byKey = new Map<string, FolderGroup>();
+  for (const it of items) {
+    const key = seriesKey(it.folder);
+    const g = byKey.get(key) ?? { name: it.folder, items: [] };
+    g.items.push(it);
+    byKey.set(key, g);
+  }
+  return [...byKey.entries()]
+    .sort(([a], [b]) => (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b, "fi")))
+    .map(([, g]) => g);
+}
+
+export const folderAnchor = (name: string): string =>
+  `kansio-${seriesKey(name).replace(/[^a-z0-9äöå]+/g, "-").replace(/^-|-$/g, "")}`;

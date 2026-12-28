@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { seriesKey } from "@/lib/documentSeries";
+import { cleanName, seriesKey } from "@/lib/documentSeries";
 import { readPhotos, writePhotos } from "@/lib/storage";
 
 export const runtime = "nodejs";
@@ -8,7 +8,11 @@ export const dynamic = "force-dynamic";
 // Admin only (proxy.ts). Body: { from, to }: renames a multi-page document.
 // If `to` is the name of another series, the two become one.
 export async function POST(req: NextRequest) {
-  const body = (await req.json().catch(() => null)) as { from?: unknown; to?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as {
+    from?: unknown;
+    to?: unknown;
+    folder?: unknown;
+  } | null;
   const from = seriesKey(typeof body?.from === "string" ? body.from : "");
   const to =
     typeof body?.to === "string" ? body.to.trim().replace(/\s+/g, " ").slice(0, 120) : "";
@@ -32,13 +36,15 @@ export async function POST(req: NextRequest) {
   const taken = new Set(
     photos.filter((p) => seriesKey(p.series) === target && p.page).map((p) => p.page!),
   );
+  // A folder is only changed when the request carries one ("" removes it).
+  const folderPatch = body && "folder" in body ? { folder: cleanName(body.folder) } : {};
   const renamed = photos.map((p) => {
     if (seriesKey(p.series) !== from) return p;
-    if (from === target) return { ...p, series: name };
+    if (from === target) return { ...p, series: name, ...folderPatch };
     let page = p.page;
     if (page && taken.has(page)) page = ++next;
     if (page) taken.add(page);
-    return { ...p, series: name, page };
+    return { ...p, series: name, page, ...folderPatch };
   });
   await writePhotos(renamed);
   return NextResponse.json({ ok: true });

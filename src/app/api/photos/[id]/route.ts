@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cleanName, seriesKey } from "@/lib/documentSeries";
 import { isHash } from "@/lib/phash";
 import { readPhotos, writePhotos } from "@/lib/storage";
 import { deletePhotoEverywhere } from "@/lib/photoDelete";
@@ -24,6 +25,7 @@ type PatchBody = Partial<
     | "hash"
     | "series"
     | "page"
+    | "folder"
   >
 > & { kind?: "document" | "obituary" | "" };
 
@@ -112,6 +114,7 @@ async function patchPhoto(req: NextRequest, id: string) {
     next.series = String(patch.series ?? "").trim().replace(/\s+/g, " ").slice(0, 120) || undefined;
   }
   if ("page" in patch) next.page = page;
+  if ("folder" in patch) next.folder = cleanName(patch.folder);
   // A page number means nothing without a series.
   if (!next.series) next.page = undefined;
   if (patch.placeId !== undefined) next.placeId = patch.placeId || undefined;
@@ -132,6 +135,14 @@ async function patchPhoto(req: NextRequest, id: string) {
   }
 
   photos[idx] = next;
+  // All pages of a series are filed in the same folder.
+  if ("folder" in patch && seriesKey(next.series)) {
+    for (let i = 0; i < photos.length; i++) {
+      if (seriesKey(photos[i].series) === seriesKey(next.series)) {
+        photos[i] = { ...photos[i], folder: next.folder };
+      }
+    }
+  }
   await writePhotos(photos);
   return NextResponse.json({ photo: next });
 }

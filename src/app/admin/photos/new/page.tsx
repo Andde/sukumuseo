@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getPhotos, getPlaces } from "@/lib/data";
-import { seriesNames } from "@/lib/documentSeries";
+import { folderNames, seriesNames } from "@/lib/documentSeries";
 import UploadForm from "@/components/admin/UploadForm";
 import { directUploadMode } from "@/lib/storage";
 
@@ -27,6 +27,7 @@ export default async function NewPhotoPage() {
         <UploadForm
           places={places.map((p) => ({ id: p.id, name: p.name }))}
           seriesNames={seriesNames(photos)}
+          folderNames={folderNames(photos)}
           mode={directUploadMode()}
         />
       </div>

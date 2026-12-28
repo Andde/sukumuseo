@@ -9,13 +9,18 @@ export default function DocumentCard({
   photo,
   series,
   pageCount = 1,
+  caption,
 }: {
   photo: Photo;
-  // Name of the multi-page document this card stands for, and its page count.
+  // Set when the card stands for a multi-page document, with its page count.
+  // Such a card shows no name: the picture, year and page count identify it
+  // inside its folder.
   series?: string;
   pageCount?: number;
+  // Small line under the picture, e.g. the folder name outside the folder list.
+  caption?: string;
 }) {
-  const name = series || photo.title;
+  const name = series ? undefined : photo.title;
   return (
     <Link
       href={`/photos/${photo.id}`}
@@ -36,6 +41,7 @@ export default function DocumentCard({
             {name}
           </h3>
         )}
+        {caption && <p className="text-xs text-[color:var(--muted)]">{caption}</p>}
         {(photo.year || pageCount > 1) && (
           <p className="mt-1 text-xs text-[color:var(--muted)]">
             {[photo.year, pageCount > 1 ? `${pageCount} sivua` : ""].filter(Boolean).join(" · ")}

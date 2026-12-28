@@ -250,6 +250,7 @@ export default async function PersonPage({ params }: PageProps) {
                 photo={d.cover}
                 series={d.series}
                 pageCount={d.pageCount}
+                caption={d.folder}
               />
             ))}
           </div>
@@ -266,6 +267,7 @@ export default async function PersonPage({ params }: PageProps) {
                 photo={d.cover}
                 series={d.series}
                 pageCount={d.pageCount}
+                caption={d.folder}
               />
             ))}
           </div>

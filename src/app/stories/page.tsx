@@ -1,5 +1,5 @@
 import { getDocuments, getStories, getPhotos } from "@/lib/data";
-import { groupDocuments, sortItems } from "@/lib/documentSeries";
+import { folderAnchor, groupByFolder, groupDocuments, sortItems } from "@/lib/documentSeries";
 import { isObituary } from "@/lib/photoKind";
 import { coverMap } from "@/lib/portrait";
 import DocumentCard from "@/components/DocumentCard";
@@ -19,6 +19,9 @@ export default async function StoriesPage() {
   ]);
   // A multi-page document is one card, a single document one card each.
   const sortedDocuments = sortItems(groupDocuments(documents.filter((d) => !isObituary(d))));
+  // Documents filed under folders ("kansio"); the rest are listed last.
+  const folders = groupByFolder(sortedDocuments);
+  const hasFolders = folders.some((f) => f.name);
   const obituaries = sortItems(groupDocuments(documents.filter(isObituary)));
   const stories = [...allStories].sort(
     (a, b) => (a.yearFrom ?? 0) - (b.yearFrom ?? 0),
@@ -43,16 +46,46 @@ export default async function StoriesPage() {
             Perhekuntalehtiä, kirjeitä, lehtileikkeitä ja muita alkuperäisiä
             asiakirjoja, joihin suvun tiedot perustuvat.
           </p>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {sortedDocuments.map((d) => (
-              <DocumentCard
-                key={d.cover.id}
-                photo={d.cover}
-                series={d.series}
-                pageCount={d.pageCount}
-              />
-            ))}
-          </div>
+          {hasFolders ? (
+            <div className="grid gap-4">
+              {folders.map((f) => (
+                <details
+                  key={f.name ?? "muut"}
+                  id={f.name ? folderAnchor(f.name) : "muut-asiakirjat"}
+                  open={folders.length <= 4}
+                  className="scroll-mt-6 rounded-md border border-[color:var(--border)] bg-[color:var(--card)] p-4"
+                >
+                  <summary className="cursor-pointer text-lg font-semibold">
+                    {f.name ?? "Muut asiakirjat"}
+                    <span className="ml-2 text-sm font-normal text-[color:var(--muted)]">
+                      {f.items.length} {f.items.length === 1 ? "asiakirja" : "asiakirjaa"}
+                    </span>
+                  </summary>
+                  <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4">
+                    {f.items.map((d) => (
+                      <DocumentCard
+                        key={d.cover.id}
+                        photo={d.cover}
+                        series={d.series}
+                        pageCount={d.pageCount}
+                      />
+                    ))}
+                  </div>
+                </details>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {sortedDocuments.map((d) => (
+                <DocumentCard
+                  key={d.cover.id}
+                  photo={d.cover}
+                  series={d.series}
+                  pageCount={d.pageCount}
+                />
+              ))}
+            </div>
+          )}
         </section>
       )}
 

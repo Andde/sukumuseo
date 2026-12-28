@@ -195,13 +195,18 @@ function parsePersonName(raw: string): { name: string; maidenName?: string } {
 
 // Series name and page number of a multi-page document (both optional; a page
 // number needs a name).
-function seriesOf(form: FormData): Pick<Photo, "series" | "page"> {
+function seriesOf(form: FormData): Pick<Photo, "series" | "page" | "folder"> {
+  const folder =
+    String(form.get("folder") ?? "").trim().replace(/\s+/g, " ").slice(0, 120) || undefined;
   const series =
     String(form.get("series") ?? "").trim().replace(/\s+/g, " ").slice(0, 120) || undefined;
   const page = Number(form.get("page"));
-  return series
-    ? { series, page: Number.isInteger(page) && page > 0 && page < 10000 ? page : undefined }
-    : {};
+  return {
+    ...(folder ? { folder } : {}),
+    ...(series
+      ? { series, page: Number.isInteger(page) && page > 0 && page < 10000 ? page : undefined }
+      : {}),
+  };
 }
 
 function splitCsv(v: FormDataEntryValue | null): string[] {

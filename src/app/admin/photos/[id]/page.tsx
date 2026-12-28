@@ -18,7 +18,7 @@ import PhotoDeleteButton from "@/components/admin/PhotoDeleteButton";
 import SuggestionActions from "@/components/admin/SuggestionActions";
 import FaceSuggestionInfo from "@/components/admin/FaceSuggestionInfo";
 import { adminTitle } from "@/lib/photoTitle";
-import { seriesNames } from "@/lib/documentSeries";
+import { folderNames, seriesNames } from "@/lib/documentSeries";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Merkitse kasvot · Ylläpito" };
@@ -141,6 +141,7 @@ export default async function AdminPhotoPage({ params }: PageProps) {
           photo={photo}
           places={places.map((p) => ({ id: p.id, name: p.name }))}
           seriesNames={seriesNames(photos)}
+          folderNames={folderNames(photos)}
         />
       </div>
 

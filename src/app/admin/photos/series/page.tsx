@@ -1,6 +1,8 @@
 import Link from "next/link";
 import SeriesRename from "@/components/admin/SeriesRename";
-import { byPage, seriesKey } from "@/lib/documentSeries";
+import SeriesSuggestions from "@/components/admin/SeriesSuggestions";
+import { byPage, folderNames, seriesKey } from "@/lib/documentSeries";
+import { groupNumbered } from "@/lib/numbered";
 import { readPhotos } from "@/lib/storage";
 import { thumbOf } from "@/lib/photoUrl";
 import type { Photo } from "@/lib/types";
@@ -9,7 +11,19 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Monisivuiset asiakirjat · Ylläpito" };
 
 export default async function SeriesPage() {
-  const photos = (await readPhotos()).filter((p) => seriesKey(p.series) && p.imageUrl);
+  const all = await readPhotos();
+  const folders = folderNames(all);
+  // Photos that are not yet part of a document but are named alike with a
+  // running number: probably pages that were uploaded one by one.
+  const suggestions = groupNumbered(
+    all.filter((p) => p.imageUrl && !seriesKey(p.series)),
+    (p) => p.originalFilename,
+  ).map((g) => ({
+    key: g.prefix,
+    prefix: g.prefix,
+    pages: g.members.map((m) => ({ id: m.item.id, n: m.n, thumb: thumbOf(m.item) ?? "" })),
+  }));
+  const photos = all.filter((p) => seriesKey(p.series) && p.imageUrl);
   const groups = new Map<string, Photo[]>();
   for (const p of photos) {
     const key = seriesKey(p.series);
@@ -31,6 +45,18 @@ export default async function SeriesPage() {
         toisen asiakirjan nimellä, ne yhdistyvät.
       </p>
 
+      {suggestions.length > 0 && (
+        <section className="mt-6">
+          <h2 className="text-xl font-semibold">Ehdotetut asiakirjat nimien perusteella</h2>
+          <p className="mt-1 text-sm text-[color:var(--muted)]">
+            Nämä kuvat on nimetty samalla alulla ja juoksevalla numerolla, mutta ne eivät ole vielä
+            yhtenä asiakirjana. Tarkista nimi ja luo asiakirja. Mitään ei muuteta ennen kuin
+            painat nappia.
+          </p>
+          <SeriesSuggestions suggestions={suggestions} folders={folders} />
+        </section>
+      )}
+
       {list.length === 0 ? (
         <p className="mt-6 text-[color:var(--muted)]">
           Monisivuisia asiakirjoja ei ole vielä. Lisää asiakirjakuvalle nimi ja sivunumero
@@ -43,7 +69,11 @@ export default async function SeriesPage() {
               key={seriesKey(pages[0].series)}
               className="grid gap-3 rounded-md border border-[color:var(--border)] bg-[color:var(--card)] p-3"
             >
-              <SeriesRename name={pages[0].series!.trim()} />
+              <SeriesRename
+                name={pages[0].series!.trim()}
+                folder={pages.find((p) => p.folder)?.folder?.trim() ?? ""}
+                folders={folders}
+              />
               <p className="text-xs text-[color:var(--muted)]">{pages.length} sivua</p>
               <ul className="flex flex-wrap gap-2">
                 {pages.map((p, i) => (

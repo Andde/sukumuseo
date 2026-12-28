@@ -70,6 +70,10 @@ export type Photo = {
   // together and are shown as one item, in page order.
   series?: string;
   page?: number;
+  // Collection ("kansio") a document belongs to, e.g. "Perhekuntalehdet". The
+  // History page lists documents under their folder. All pages of a series
+  // share one folder.
+  folder?: string;
   // Perceptual hash of the picture (see lib/phash.ts), used to warn about
   // duplicates. Photos from before this existed get one from the duplicates page.
   hash?: string;

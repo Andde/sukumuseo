@@ -18,7 +18,7 @@ import {
 import { isDocument, kindLabel } from "@/lib/photoKind";
 import { mediumOf } from "@/lib/photoUrl";
 import { photoAlt, seriesLabel } from "@/lib/photoTitle";
-import { hasSeries, pagesOf } from "@/lib/documentSeries";
+import { folderAnchor, hasSeries, pagesOf } from "@/lib/documentSeries";
 import { thumbOf } from "@/lib/photoUrl";
 import { toSearchPersons } from "@/lib/searchPersons";
 import Breadcrumbs from "@/components/Breadcrumbs";
@@ -67,7 +67,9 @@ export default async function PhotoPage({ params, searchParams }: PageProps) {
   const prevPage = pageIdx > 0 ? seriesPages[pageIdx - 1] : undefined;
   const nextPage =
     pageIdx >= 0 && pageIdx < seriesPages.length - 1 ? seriesPages[pageIdx + 1] : undefined;
-  const heading = photo.title || (seriesPages.length ? photo.series!.trim() : "");
+  // A page of a multi-page document shows no name next to the picture: its
+  // place in the document ("Sivu 2 / 12") is what matters.
+  const heading = seriesPages.length ? "" : photo.title;
 
   // Names for the tagged faces (a face may belong to someone not listed in
   // personIds).
@@ -117,15 +119,21 @@ export default async function PhotoPage({ params, searchParams }: PageProps) {
           doc
             ? { label: "Historia", href: "/stories" }
             : { label: "Kuvat", href: qs ? `/photos?${qs}` : "/photos" },
+          ...(doc && photo.folder?.trim()
+            ? [{ label: photo.folder.trim(), href: `/stories#${folderAnchor(photo.folder)}` }]
+            : []),
           { label: photo.title || seriesLabel(photo) || (doc ? kindLabel(photo) : "Kuva") },
         ]}
       />
 
       <header className="mt-4">
-        {heading && <h1 className="text-2xl md:text-3xl font-bold">{heading}</h1>}
+        {heading ? (
+          <h1 className="text-2xl md:text-3xl font-bold">{heading}</h1>
+        ) : (
+          <h1 className="sr-only">{seriesLabel(photo) || kindLabel(photo)}</h1>
+        )}
         {seriesPages.length > 1 && (
-          <p className="mt-1 text-lg text-[color:var(--muted)]">
-            {photo.title && photo.series ? `${photo.series.trim()} · ` : ""}
+          <p className="text-2xl md:text-3xl font-bold">
             Sivu {pageIdx + 1} / {seriesPages.length}
           </p>
         )}

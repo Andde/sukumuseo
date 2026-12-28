@@ -14,10 +14,12 @@ export default function PhotoDetails({
   photo,
   places,
   seriesNames,
+  folderNames,
 }: {
   photo: Photo;
   places: Option[];
   seriesNames: string[];
+  folderNames: string[];
 }) {
   const router = useRouter();
   const [title, setTitle] = useState(photo.title);
@@ -29,6 +31,7 @@ export default function PhotoDetails({
   const doc = kind !== "";
   const [series, setSeries] = useState(photo.series ?? "");
   const [page, setPage] = useState(photo.page?.toString() ?? "");
+  const [folder, setFolder] = useState(photo.folder ?? "");
   const [noPeople, setNoPeople] = useState(!!photo.noPeople);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -52,6 +55,7 @@ export default function PhotoDetails({
           // Multi-page series only apply to documents.
           series: doc ? series : "",
           page: doc && page.trim() ? Number(page) : null,
+          folder: doc ? folder : "",
           noPeople,
           tags: tags
             .split(",")
@@ -189,6 +193,12 @@ export default function PhotoDetails({
       {doc && (
         <SeriesFields
           names={seriesNames}
+          folders={folderNames}
+          folder={folder}
+          onFolder={(v) => {
+            setFolder(v);
+            touch();
+          }}
           series={series}
           page={page}
           onSeries={(v) => {

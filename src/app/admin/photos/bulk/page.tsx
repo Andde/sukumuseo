@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getPersonsFull, getPhotos, getPlaces } from "@/lib/data";
 import { formatLifeSpan, formatMaidenName } from "@/lib/format";
 import { directUploadMode } from "@/lib/storage";
-import { seriesNames } from "@/lib/documentSeries";
+import { folderNames, seriesNames } from "@/lib/documentSeries";
 import { isDocument } from "@/lib/photoKind";
 import BulkUploadForm from "@/components/admin/BulkUploadForm";
 
@@ -58,6 +58,7 @@ export default async function BulkUploadPage() {
         places={places.map((p) => ({ id: p.id, name: p.name }))}
         tags={tags}
         seriesNames={seriesNames(photos)}
+        folderNames={folderNames(photos)}
         storedDocumentNames={photos
           .filter((p) => isDocument(p) && p.originalFilename)
           .map((p) => p.originalFilename!.toLowerCase())}
