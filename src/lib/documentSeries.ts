@@ -109,3 +109,16 @@ export function groupByFolder(items: DocumentItem[]): FolderGroup[] {
 
 export const folderAnchor = (name: string): string =>
   `kansio-${seriesKey(name).replace(/[^a-z0-9äöå]+/g, "-").replace(/^-|-$/g, "")}`;
+
+// Pages of the given series (keys) numbered 1..n in their current order, so
+// that moving, removing and joining pages leaves no gaps or clashes.
+export function renumber(photos: Photo[], keys: Set<string>): Photo[] {
+  const number = new Map<string, number>();
+  for (const key of keys) {
+    photos
+      .filter((p) => seriesKey(p.series) === key)
+      .sort(byPage)
+      .forEach((p, i) => number.set(p.id, i + 1));
+  }
+  return photos.map((p) => (number.has(p.id) ? { ...p, page: number.get(p.id) } : p));
+}

@@ -14,7 +14,7 @@ export function splitNumbered(filename: string): { prefix: string; n: number } |
   const base = filename.replace(/\.[^./\\]+$/, "");
   const m = /^(.*?)(?:[\s_.-]+|(?<=\D))0*(\d{1,3})$/.exec(base);
   if (!m) return null;
-  const prefix = m[1].replace(/_/g, " ").replace(/\s+/g, " ").replace(/[\s\-–—,;.]+$/g, "").replace(/[\s_.-]+(?:s|p|sivu|page|nro)$/i, "").trim();
+  const prefix = m[1].replace(/_/g, " ").replace(/\s+/g, " ").replace(/[\s\-–—,;.]+$/g, "").replace(/[\s_.-]+(?:s|p|sivu|page|nro)$/i, "").replace(/[\s\-–—,;.]+$/g, "").trim();
   const key = norm(prefix);
   if (prefix.length < 3 || COUNTER_WORDS.has(key) || /^\d+$/.test(key)) return null;
   const n = Number(m[2]);
