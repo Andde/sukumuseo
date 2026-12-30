@@ -280,7 +280,7 @@ export function FolderManager({ folders }: { folders: string[] }) {
       <p className="mt-1 text-sm text-[color:var(--muted)]">
         Kansion nimen vaihto koskee kaikkia sen asiakirjoja. Jos annat nimeksi jo olemassa olevan
         kansion nimen, kansiot yhdistyvät. Tyhjä nimi poistaa kansion, ja asiakirjat siirtyvät
-        kohtaan &quot;Muut asiakirjat&quot;.
+        kohtaan &quot;Muut&quot;.
       </p>
       <ul className="mt-3 grid gap-2">
         {folders.map((f) => {

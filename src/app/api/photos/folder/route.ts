@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 // Admin only (proxy.ts). Body: { from, to }: renames a folder of the History
 // page. An existing name joins the two folders; an empty `to` removes the
-// folder (its documents go to "Muut asiakirjat").
+// folder (its documents go to "Muut").
 export async function POST(req: NextRequest) {
   const body = (await req.json().catch(() => null)) as { from?: unknown; to?: unknown } | null;
   const from = seriesKey(typeof body?.from === "string" ? body.from : "");

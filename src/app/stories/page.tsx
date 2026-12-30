@@ -11,6 +11,12 @@ export const metadata = {
 
 export const dynamic = "force-dynamic";
 
+// Total pages of the documents in a folder: "3 sivua".
+function pages(items: { pageCount: number }[]): string {
+  const n = items.reduce((sum, d) => sum + d.pageCount, 0);
+  return `${n} ${n === 1 ? "sivu" : "sivua"}`;
+}
+
 export default async function StoriesPage() {
   const [allStories, photos, documents] = await Promise.all([
     getStories(),
@@ -56,9 +62,9 @@ export default async function StoriesPage() {
                   className="scroll-mt-6 rounded-md border border-[color:var(--border)] bg-[color:var(--card)] p-4"
                 >
                   <summary className="cursor-pointer text-lg font-semibold">
-                    {f.name ?? "Muut asiakirjat"}
+                    {f.name ?? "Muut"}
                     <span className="ml-2 text-sm font-normal text-[color:var(--muted)]">
-                      {f.items.length} {f.items.length === 1 ? "asiakirja" : "asiakirjaa"}
+                      {pages(f.items)}
                     </span>
                   </summary>
                   <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4">

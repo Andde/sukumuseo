@@ -221,7 +221,8 @@ export default function PersonEditor({
       </label>
 
       <label className="grid gap-1 text-sm">
-        <span className="font-medium">Elämäkerta</span>
+        <span className="font-medium">Vapaa teksti (elämäntarina, muistot, lisätiedot)</span>
+        <span className="text-xs text-[color:var(--muted)]">Näkyy henkilön sivulla vain, jos tähän on kirjoitettu jotain.</span>
         <textarea
           value={bio}
           onChange={(e) => setBio(e.target.value)}
