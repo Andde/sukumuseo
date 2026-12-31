@@ -116,6 +116,10 @@ export type FamilyBranch = {
 export type SiteSettings = {
   // Photo shown as the home page hero image.
   heroPhotoId?: string;
+  // Edited page texts that differ from the built-in ones (see siteTexts.ts).
+  texts?: Record<string, string>;
+  // Edited help page (markdown); the built-in one is used when absent.
+  help?: string;
 };
 
 // A visitor's proposal (correction, addition, memory) waiting in the admin inbox.

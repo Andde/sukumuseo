@@ -184,6 +184,8 @@ export default async function AdminPage() {
               href: "/admin/suggestions",
               label: `Ehdotukset${newSuggestions ? ` (${newSuggestions} uutta)` : ""}`,
             },
+            { href: "/admin/texts", label: "Sivujen tekstit" },
+            { href: "/admin/ohje", label: "Käyttöohje" },
             { href: "/admin/history", label: "Muutoshistoria" },
             { href: "/admin/photos", label: `Kuvat (${withImage.length})` },
             { href: "/admin/persons", label: `Henkilöt (${persons.length})` },

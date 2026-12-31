@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getPersons, getPhotos } from "@/lib/data";
+import { getPersons, getPhotos, getSettings } from "@/lib/data";
+import { textsOf } from "@/lib/siteTexts";
 import { formatLifeSpan, formatMaidenName } from "@/lib/format";
 import { portraitMap, type Portrait } from "@/lib/portrait";
 import {
@@ -35,7 +36,8 @@ type PageProps = {
 
 export default async function TreePage({ searchParams }: PageProps) {
   const sp = await searchParams;
-  const [persons, photos] = await Promise.all([getPersons(), getPhotos()]);
+  const [persons, photos, settings] = await Promise.all([getPersons(), getPhotos(), getSettings()]);
+  const t = textsOf(settings);
   const idx = buildIndex(persons);
   const mode: Mode = sp.mode === "anc" ? "anc" : "desc";
   const rootId =
@@ -64,8 +66,7 @@ export default async function TreePage({ searchParams }: PageProps) {
         </span>
       </div>
       <p className="text-[color:var(--muted)] mb-6 print:hidden">
-        Valitse lähtöhenkilö ja suunta. Nimeä napsauttamalla pääset henkilön
-        sivulle.
+        {t("tree.intro")}
       </p>
 
       {/* Mobile: the form folds away behind a button (pure CSS), so the tree

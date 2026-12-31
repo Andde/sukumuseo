@@ -8,6 +8,7 @@ import {
 } from "@/lib/data";
 import { formatLifeSpan, formatMaidenName } from "@/lib/format";
 import { upcomingAnniversaries } from "@/lib/today";
+import { textsOf } from "@/lib/siteTexts";
 import { coverUrl, portraitMap } from "@/lib/portrait";
 import CoverImage from "@/components/CoverImage";
 import PersonCard from "@/components/PersonCard";
@@ -26,6 +27,7 @@ export default async function Home() {
   ]);
   const portraits = portraitMap(persons, allPhotos);
   const hero = coverUrl(settings.heroPhotoId, allPhotos);
+  const t = textsOf(settings);
   const anniversaries = upcomingAnniversaries(everyone, 14);
   const searchList = everyone.map((p) => ({
     id: p.id,
@@ -46,12 +48,10 @@ export default async function Home() {
         >
           <div className={hero ? "" : "max-w-2xl"}>
             <h1 className="text-3xl md:text-5xl font-bold tracking-tight text-[color:var(--accent)] leading-tight">
-              Suvun tarinat, kasvot ja juuret
+              {t("home.title")}
             </h1>
             <p className="mt-4 text-lg leading-relaxed">
-              Tervetuloa suvun digitaaliseen museoon. Täältä löydät henkilöiden
-              tarinat, vanhat valokuvat, paikat ja historian — matkalta 1800-luvun
-              Karjalan tiloilta nykypäivään.
+              {t("home.intro")}
             </p>
             <div className="mt-6">
               <PersonSearch persons={searchList} />

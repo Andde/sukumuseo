@@ -1,4 +1,5 @@
-import { getPlaces, getPhotos } from "@/lib/data";
+import { getPlaces, getPhotos, getSettings } from "@/lib/data";
+import { textsOf } from "@/lib/siteTexts";
 import { coverMap } from "@/lib/portrait";
 import PlaceCard from "@/components/PlaceCard";
 import PlacesMap from "@/components/PlacesMap";
@@ -10,14 +11,14 @@ export const metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function PlacesPage() {
-  const [places, photos] = await Promise.all([getPlaces(), getPhotos()]);
+  const [places, photos, settings] = await Promise.all([getPlaces(), getPhotos(), getSettings()]);
+  const t = textsOf(settings);
   const covers = coverMap(places, photos);
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="text-3xl font-bold mb-2">Paikat</h1>
+      <h1 className="text-3xl font-bold mb-2">{t("places.title")}</h1>
       <p className="text-[color:var(--muted)] mb-8">
-        Suvun kotitilat, kaupungit ja kylät. Jokaisen paikan takaa löydät siihen
-        liittyvät henkilöt ja kuvat.
+        {t("places.intro")}
       </p>
       <PlacesMap
         markers={places

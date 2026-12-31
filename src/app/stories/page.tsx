@@ -1,4 +1,5 @@
-import { getDocuments, getStories, getPhotos } from "@/lib/data";
+import { getDocuments, getStories, getPhotos, getSettings } from "@/lib/data";
+import { textsOf } from "@/lib/siteTexts";
 import { folderAnchor, groupByFolder, groupDocuments, sortItems } from "@/lib/documentSeries";
 import { isObituary } from "@/lib/photoKind";
 import { coverMap } from "@/lib/portrait";
@@ -18,11 +19,13 @@ function pages(items: { pageCount: number }[]): string {
 }
 
 export default async function StoriesPage() {
-  const [allStories, photos, documents] = await Promise.all([
+  const [allStories, photos, documents, settings] = await Promise.all([
     getStories(),
     getPhotos(),
     getDocuments(),
+    getSettings(),
   ]);
+  const t = textsOf(settings);
   // A multi-page document is one card, a single document one card each.
   const sortedDocuments = sortItems(groupDocuments(documents.filter((d) => !isObituary(d))));
   // Documents filed under folders ("kansio"); the rest are listed last.
@@ -35,9 +38,9 @@ export default async function StoriesPage() {
   const covers = coverMap(stories, photos);
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="text-3xl font-bold mb-2">Suvun historia</h1>
+      <h1 className="text-3xl font-bold mb-2">{t("stories.title")}</h1>
       <p className="text-[color:var(--muted)] mb-8">
-        Tarinoita ja artikkeleita suvun vaiheista aikakausien läpi.
+        {t("stories.intro")}
       </p>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {stories.map((s) => (
@@ -47,10 +50,9 @@ export default async function StoriesPage() {
 
       {sortedDocuments.length > 0 && (
         <section className="mt-14">
-          <h2 className="text-2xl font-semibold mb-2">Asiakirjat ja lähteet</h2>
+          <h2 className="text-2xl font-semibold mb-2">{t("stories.documents.title")}</h2>
           <p className="text-[color:var(--muted)] mb-6">
-            Perhekuntalehtiä, kirjeitä, lehtileikkeitä ja muita alkuperäisiä
-            asiakirjoja, joihin suvun tiedot perustuvat.
+            {t("stories.documents.intro")}
           </p>
           {hasFolders ? (
             <div className="grid gap-4">
@@ -97,9 +99,9 @@ export default async function StoriesPage() {
 
       {obituaries.length > 0 && (
         <section id="kuolinilmoitukset" className="mt-14 scroll-mt-6">
-          <h2 className="text-2xl font-semibold mb-2">Kuolinilmoitukset</h2>
+          <h2 className="text-2xl font-semibold mb-2">{t("stories.obituaries.title")}</h2>
           <p className="text-[color:var(--muted)] mb-6">
-            Lehdissä julkaistuja ja muita kuolinilmoituksia suvun jäsenistä.
+            {t("stories.obituaries.intro")}
           </p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {obituaries.map((d) => (

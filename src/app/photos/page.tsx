@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getGalleryPhotos, getPersons, getPlaces } from "@/lib/data";
+import { getGalleryPhotos, getPersons, getPlaces, getSettings } from "@/lib/data";
+import { textsOf } from "@/lib/siteTexts";
 import {
   decadeOf,
   filterPhotos,
@@ -28,11 +29,13 @@ type PageProps = {
 
 export default async function PhotosPage({ searchParams }: PageProps) {
   const filter = parseFilter(await searchParams);
-  const [all, persons, places] = await Promise.all([
+  const [all, persons, places, settings] = await Promise.all([
     getGalleryPhotos(),
     getPersons(),
     getPlaces(),
+    getSettings(),
   ]);
+  const t = textsOf(settings);
   const sorted = sortGallery(all);
   const photos = filterPhotos(sorted, filter);
 
@@ -77,10 +80,9 @@ export default async function PhotosPage({ searchParams }: PageProps) {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="text-3xl font-bold mb-2">Kuvagalleria</h1>
+      <h1 className="text-3xl font-bold mb-2">{t("photos.title")}</h1>
       <p className="text-[color:var(--muted)] mb-6 max-w-prose">
-        Suvun valokuvat vuosikymmenten ajalta. Asiakirjat, kirjeet ja
-        perhekuntalehdet löytyvät Historia-sivulta.
+        {t("photos.intro")}
       </p>
 
       <GalleryFilters
